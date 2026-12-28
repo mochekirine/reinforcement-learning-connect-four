@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reinforcement Learning - Chekirine Mohamed Cherif &amp; Chouireb Akram Abdelkrim</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: #0b1120; color: #e2e8f0; }
+    code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
+    .slide { display: none; animation: fadeIn 0.28s ease-out; }
+    .slide.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes pulseRing { 0%, 100% { box-shadow: 0 0 0 0 rgba(56,189,248,0.45); } 50% { box-shadow: 0 0 0 10px rgba(56,189,248,0); } }
+    .pulse-active { animation: pulseRing 1.4s infinite; }
+    .math-box { background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(56, 189, 248, 0.28); border-radius: 0.75rem; padding: 0.9rem 1.1rem; }
+    .card { background: rgba(30, 41, 59, 0.72); border: 1px solid rgba(148, 163, 184, 0.16); border-radius: 0.9rem; }
+    .taxi-cell { width: 54px; height: 54px; display: flex; align-items: center; justify-content: center; position: relative; font-weight: 700; font-size: 0.9rem; background: #0f172a; border: 1px solid #334155; }
+    .wall-right { border-right: 4px solid #f59e0b !important; }
+    .wall-left { border-left: 4px solid #f59e0b !important; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur border-b border-slate-800 px-4 py-3">
+    <div class="max-w-6xl mx-auto flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <span class="px-2.5 py-1 rounded-md text-xs font-bold bg-sky-500/20 text-sky-300 border border-sky-500/30 shrink-0">RL Lecture + Project</span>
+        <span id="partBadge" class="text-xs font-semibold text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1 rounded-md shrink-0">Part I: Lecture</span>
+        <h1 class="text-sm font-semibold text-slate-200 truncate hidden sm:block">Sutton &amp; Barto (2nd Ed.) &bull; Pre-Trained Taxi-v3 Q-Learning</h1>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btnToc" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">Contents</button>
+        <button id="btnPrev" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">&larr; Prev</button>
+        <span id="slideCounter" class="text-xs mono font-semibold text-sky-300 px-2">1 / 26</span>
+        <button id="btnNext" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white transition">Next &rarr;</button>
+      </div>
+    </div>
+    <div class="max-w-6xl mx-auto mt-2 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+      <div id="progressBar" class="h-full bg-gradient-to-r from-sky-400 to-emerald-400 transition-all duration-300" style="width: 3.85%"></div>
+    </div>
+  </header>
+
+  <!-- Main Slide Viewport -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 sm:py-8">
+
+    <!-- SLIDE 1: Cover -->
+    <section class="slide active" data-slide="1" data-part="lecture">
+      <div class="card p-8 sm:p-12 text-center bg-gradient-to-br from-slate-900 via-slate-900 to-sky-950/60 border-sky-500/30">
+        <p class="inline-block text-xs font-bold uppercase tracking-widest text-sky-400 bg-sky-500/10 border border-sky-500/30 px-3 py-1 rounded-full mb-5">Academic Lecture &amp; Applied Project &bull; 26 Slides</p>
+        <h2 class="text-3xl sm:text-5xl font-extrabold text-white tracking-tight leading-tight mb-4">Reinforcement Learning:<br><span class="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-emerald-400">From Foundations to Autonomous Agents</span></h2>
+        <p class="text-slate-300 max-w-2xl mx-auto text-base sm:text-lg mb-8">An academic walkthrough grounded in <strong>Sutton &amp; Barto (2nd Ed.)</strong>, paired with an interactive <strong>pre-trained Tabular Q-Learning</strong> agent on the <strong>Taxi-v3</strong> benchmark.</p>
+        <div class="max-w-2xl mx-auto text-center mb-8 p-4 rounded-xl bg-slate-950/60 border border-slate-700">
+          <div class="text-xs font-bold uppercase tracking-widest text-slate-400 mb-2">Prepared by / Students</div>
+          <div class="text-base sm:text-lg font-bold text-white">Chekirine Mohamed Cherif</div>
+          <div class="text-base sm:text-lg font-bold text-white">Chouireb Akram Abdelkrim</div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl mx-auto text-left mb-8">
+          <div class="p-4 rounded-xl bg-slate-950/60 border border-slate-800">
+            <div class="text-xs text-sky-400 font-bold uppercase">Part I (Slides 1–20)</div>
+            <div class="text-sm font-semibold text-white mt-1">Theoretical Foundations</div>
+            <div class="text-xs text-slate-400 mt-1">Bandits, MDPs, Bellman Equations, DP, MC, TD, Sarsa, Q-Learning, Dyna-Q &amp; Case Studies</div>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-950/60 border border-slate-800">
+            <div class="text-xs text-emerald-400 font-bold uppercase">Part II (Slides 21–26)</div>
+            <div class="text-sm font-semibold text-white mt-1">Applied Taxi-v3 Project</div>
+            <div class="text-xs text-slate-400 mt-1">Dietterich (2000) benchmark, pre-trained 500&times;6 Q-table, live animation &amp; Colab notebook</div>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-950/60 border border-slate-800">
+            <div class="text-xs text-amber-400 font-bold uppercase">Pre-Trained Result</div>
+            <div class="text-sm font-semibold text-white mt-1">100.0% Eval Success</div>
+            <div class="text-xs text-slate-400 mt-1">+7.85 avg reward &bull; 13.15 avg steps &bull; 0.0 penalties across 500 episodes</div>
+          </div>
+        </div>
+        <div class="flex flex-wrap justify-center gap-3">
+          <button data-jump="2" class="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-semibold text-sm transition">Open Table of Contents</button>
+          <button data-jump="21" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm transition">Jump to Practical Project</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 2: Table of Contents -->
+    <section class="slide" data-slide="2" data-part="lecture">
+      <h2 class="text-2xl font-bold text-white mb-2">Table of Contents (26 Slides)</h2>
+      <p class="text-sm text-slate-400 mb-5">Click any slide below to jump directly to that topic.</p>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="card p-5">
+          <h3 class="text-sm font-bold uppercase tracking-wider text-sky-400 mb-3">Part I &mdash; Academic Lecture (Slides 1–20)</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+            <button data-jump="1" class="text-left p-2 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-800"><strong>01.</strong> Cover &amp; Scope</button>
+            <button data-jump="2" class="text-left p-2 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-800"><strong>02.</strong> Table of Contents</button>
+            <button data-jump="3" class="text-left p-2 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-800"><strong>03.</strong> Problem Statement (Ch. 1)</button>
+            <button data-jump="4" class="text-left p-2 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-800"><strong>04.</strong> Elements of RL (Ch. 1.3)</button>
+            <button data-jump="5" class="text-left p-2 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-800"><strong>05.</strong> Multi-Armed Bandits (Ch. 2)</button>
+            <button data-jump="6" class="text-left p-2 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-800"><strong>06.</strong> UCB &amp; Gradient Bandits</button>
+            <button data-jump="7" class="text-left p-2 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-800"><strong>07.</strong> Animated MDP Loop (Ch. 3)</button>
+            <button data-jump="8" class="text-left p-2 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-800"><strong>08.</strong> Returns &amp; Discounting</button>
+            <button data-jump="9" class="text-left p-2 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-800"><strong>09.</strong> Markov Property &amp; Dynamics</button>
+            <button data-jump="10" class="text-left p-2 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-800"><strong>10.</strong> Value &amp; Bellman Expectation</button>
+            <button data-jump="11" class="text-left p-2 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-800"><strong>11.</strong> Optimal Bellman Equations</button>
+            <button data-jump="12" class="text-left p-2 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-800"><strong>12.</strong> Dynamic Programming (Ch. 4)</button>
+            <button data-jump="13" class="text-left p-2 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-800"><strong>13.</strong> Policy/Value Iteration &amp; GPI</button>
+            <button data-jump="14" class="text-left p-2 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-800"><strong>14.</strong> Monte Carlo Methods (Ch. 5)</button>
+            <button data-jump="15" class="text-left p-2 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-800"><strong>15.</strong> Temporal-Difference TD(0) (Ch. 6)</button>
+            <button data-jump="16" class="text-left p-2 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-800"><strong>16.</strong> Sarsa vs. Q-Learning</button>
+            <button data-jump="17" class="text-left p-2 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-800"><strong>17.</strong> Eligibility Traces (Ch. 7)</button>
+            <button data-jump="18" class="text-left p-2 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-800"><strong>18.</strong> Dyna-Q Planning (Ch. 8)</button>
+            <button data-jump="19" class="text-left p-2 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-800"><strong>19.</strong> Function Approx. &amp; Actor-Critic</button>
+            <button data-jump="20" class="text-left p-2 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-800"><strong>20.</strong> Case Studies &amp; Unified View</button>
+          </div>
+        </div>
+        <div class="card p-5 border-emerald-500/30">
+          <h3 class="text-sm font-bold uppercase tracking-wider text-emerald-400 mb-3">Part II &mdash; Practical Project (Slides 21–26)</h3>
+          <div class="space-y-2.5 text-xs">
+            <button data-jump="21" class="w-full text-left p-3 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-800"><strong>21. Benchmark Dataset Overview:</strong> What <code>Taxi-v3</code> is, state/action encoding &amp; reward structure.</button>
+            <button data-jump="22" class="w-full text-left p-3 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-800"><strong>22. Dataset Provenance:</strong> Why, where &amp; when it was created (Dietterich, 2000; Oregon State; JAIR; Farama Gymnasium).</button>
+            <button data-jump="23" class="w-full text-left p-3 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-800"><strong>23. Live Animated Simulation:</strong> Interactive 5&times;5 grid comparing Pre-Trained Optimal Policy vs. Random Agent.</button>
+            <button data-jump="24" class="w-full text-left p-3 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-800"><strong>24. Pre-Trained Model &amp; Colab Workflow:</strong> 500&times;6 Q-table weights (<code>rl_pretrained_qtable.json</code>) &amp; notebook pipeline.</button>
+            <button data-jump="25" class="w-full text-left p-3 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-800"><strong>25. Evaluation &amp; Learning Curves:</strong> 5,000-episode Chart.js curves &amp; 500-episode benchmark table.</button>
+            <button data-jump="26" class="w-full text-left p-3 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-800"><strong>26. Conclusion, Limitations &amp; References:</strong> Scaling boundaries &amp; verified academic sources.</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 3: Overview & Problem Statement -->
+    <section class="slide" data-slide="3" data-part="lecture">
+      <div class="text-xs font-bold text-sky-400 uppercase mb-1">Section 1 &bull; Sutton &amp; Barto Ch. 1.1–1.2</div>
+      <h2 class="text-2xl sm:text-3xl font-bold text-white mb-4">Overview &amp; The Reinforcement Learning Problem</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-5">
+        <div class="card p-5">
+          <h3 class="font-bold text-sky-300 mb-2">What Makes RL Distinct?</h3>
+          <ul class="space-y-2 text-sm text-slate-300 list-disc list-inside">
+            <li><strong>Closed-Loop Interaction:</strong> The learner's actions directly influence future states and inputs.</li>
+            <li><strong>No Direct Supervisor:</strong> The agent is not told which action to take; it must discover high-reward actions through trial and error.</li>
+            <li><strong>Delayed Reward:</strong> Actions may affect not only immediate reward, but all subsequent rewards over an episode.</li>
+          </ul>
+        </div>
+        <div class="card p-5">
+          <h3 class="font-bold text-amber-300 mb-2">The Core Dilemma</h3>
+          <p class="text-sm text-slate-300 mb-3">To maximize cumulative reward over time, an agent must balance:</p>
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <div class="p-3 rounded-lg bg-slate-900 border border-emerald-500/30">
+              <div class="font-bold text-emerald-400">Exploitation</div>
+              <p class="text-slate-400 mt-1">Selecting actions known to yield high reward based on past experience.</p>
+            </div>
+            <div class="p-3 rounded-lg bg-slate-900 border border-sky-500/30">
+              <div class="font-bold text-sky-400">Exploration</div>
+              <p class="text-slate-400 mt-1">Trying untried actions to discover potentially better long-term strategies.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card p-4 overflow-x-auto">
+        <table class="w-full text-xs sm:text-sm text-left">
+          <thead class="text-sky-300 border-b border-slate-700">
+            <tr><th class="py-2 pr-4">Paradigm</th><th class="py-2 pr-4">Feedback Signal</th><th class="py-2 pr-4">Data Assumption</th><th class="py-2">Primary Objective</th></tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800 text-slate-300">
+            <tr><td class="py-2 pr-4 font-semibold text-white">Supervised Learning</td><td class="py-2 pr-4">Correct labels from expert</td><td class="py-2 pr-4">Static i.i.d. dataset</td><td class="py-2">Minimize prediction error</td></tr>
+            <tr><td class="py-2 pr-4 font-semibold text-white">Unsupervised Learning</td><td class="py-2 pr-4">No external labels</td><td class="py-2 pr-4">Unlabeled feature vectors</td><td class="py-2">Discover hidden structure</td></tr>
+            <tr><td class="py-2 pr-4 font-semibold text-sky-300">Reinforcement Learning</td><td class="py-2 pr-4">Scalar evaluative reward</td><td class="py-2 pr-4">Sequential, action-dependent</td><td class="py-2">Maximize expected cumulative return</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SLIDE 4: Elements of RL -->
+    <section class="slide" data-slide="4" data-part="lecture">
+      <div class="text-xs font-bold text-sky-400 uppercase mb-1">Section 1 &bull; Sutton &amp; Barto Ch. 1.3</div>
+      <h2 class="text-2xl sm:text-3xl font-bold text-white mb-5">Four Main Sub-Elements of an RL System</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="card p-5 border-sky-500/30">
+          <div class="text-xs font-bold text-sky-400 uppercase">1. Policy (&pi;)</div>
+          <h3 class="text-lg font-bold text-white mt-1 mb-2">Behavior Mapping</h3>
+          <p class="text-sm text-slate-300">Defines the learning agent's way of behaving at a given time: a mapping from perceived states to actions, either deterministic <code class="text-sky-300">a = &pi;(s)</code> or stochastic <code class="text-sky-300">&pi;(a|s)</code>.</p>
+        </div>
+        <div class="card p-5 border-emerald-500/30">
+          <div class="text-xs font-bold text-emerald-400 uppercase">2. Reward Signal (R)</div>
+          <h3 class="text-lg font-bold text-white mt-1 mb-2">Immediate Goal Definition</h3>
+          <p class="text-sm text-slate-300">A single scalar number sent by the environment at each step. It defines <em>what</em> are good and bad events in the immediate sense and is the primary basis for altering the policy.</p>
+        </div>
+        <div class="card p-5 border-amber-500/30">
+          <div class="text-xs font-bold text-amber-400 uppercase">3. Value Function (v / q)</div>
+          <h3 class="text-lg font-bold text-white mt-1 mb-2">Long-Term Desirability</h3>
+          <p class="text-sm text-slate-300">Specifies what is good in the <em>long run</em>: the total expected future reward an agent can accumulate starting from a state (or state-action pair). We seek actions leading to highest value, not just highest immediate reward.</p>
+        </div>
+        <div class="card p-5 border-purple-500/30">
+          <div class="text-xs font-bold text-purple-400 uppercase">4. Model of the Environment (Optional)</div>
+          <h3 class="text-lg font-bold text-white mt-1 mb-2">Planning &amp; Prediction</h3>
+          <p class="text-sm text-slate-300">Mimics environment behavior to predict next states and rewards. Methods using models are <strong>model-based</strong> (planning); methods learning purely by trial-and-error are <strong>model-free</strong> (e.g., Q-Learning).</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 5: Multi-Armed Bandits (Interactive) -->
+    <section class="slide" data-slide="5" data-part="lecture">
+      <div class="text-xs font-bold text-sky-400 uppercase mb-1">Section 2 &bull; Sutton &amp; Barto Ch. 2.1–2.4</div>
+      <h2 class="text-2xl sm:text-3xl font-bold text-white mb-3">Multi-Armed Bandits &amp; &epsilon;-Greedy Action Selection</h2>
+      <p class="text-sm text-slate-300 mb-4">In a non-associative <em>k</em>-armed bandit, each action <em>a</em> has an unknown true value <code class="text-sky-300">q*(a) = E[R_t | A_t = a]</code>. We estimate <code class="text-sky-300">Q_t(a)</code> using sample averages and select greedily with probability <code class="text-emerald-300">1 - &epsilon;</code>, or explore uniformly with probability <code class="text-amber-300">&epsilon;</code>.</p>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="card p-5">
+          <div class="flex items-center justify-between mb-3">
+            <label for="epsSlider" class="text-sm font-semibold text-white">Interactive &epsilon; (Exploration Rate): <span id="epsVal" class="text-amber-300 mono">0.10</span></label>
+            <div class="flex gap-2">
+              <button id="btnPullBandit" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-xs font-semibold text-white">Pull 10 Times</button>
+              <button id="btnResetBandit" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200">Reset</button>
+            </div>
+          </div>
+          <input id="epsSlider" type="range" min="0" max="0.5" step="0.05" value="0.10" class="w-full accent-sky-400 mb-4" />
+          <div id="banditBars" class="space-y-2.5 text-xs"></div>
+          <p id="banditStatus" class="text-xs text-slate-400 mt-3 mono">Pulls: 0 | Total Reward: 0.00</p>
+        </div>
+        <div class="card p-5 flex flex-col justify-between">
+          <div>
+            <h3 class="font-bold text-white mb-2">Incremental Sample-Average Update</h3>
+            <div class="math-box mono text-xs sm:text-sm text-sky-200 mb-3">
+              Q_{n+1} = Q_n + (1 / n) * [ R_n - Q_n ]
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed">General form: <code class="text-emerald-300">NewEstimate &larr; OldEstimate + StepSize [ Target - OldEstimate ]</code>. For non-stationary problems, replace <code class="text-sky-300">1/n</code> with a constant step-size <code class="text-sky-300">&alpha; &isin; (0, 1]</code> so recent rewards carry exponentially higher weight.</p>
+          </div>
+          <div class="p-3 rounded-lg bg-slate-900/90 border border-slate-800 text-xs text-slate-300 mt-3">
+            <strong>Optimistic Initial Values:</strong> Initializing <code class="text-amber-300">Q_1(a) = +5</code> encourages systematic early exploration even when <code class="text-sky-300">&epsilon; = 0</code>.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 6: UCB & Gradient Bandits -->
+    <section class="slide" data-slide="6" data-part="lecture">
+      <div class="text-xs font-bold text-sky-400 uppercase mb-1">Section 2 &bull; Sutton &amp; Barto Ch. 2.6–2.7</div>
+      <h2 class="text-2xl sm:text-3xl font-bold text-white mb-5">Beyond &epsilon;-Greedy: UCB &amp; Gradient Bandits</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="card p-5">
+          <h3 class="text-lg font-bold text-sky-300 mb-2">Upper-Confidence-Bound (UCB)</h3>
+          <p class="text-sm text-slate-300 mb-3">Instead of exploring blindly, UCB selects actions according to their potential for actually being optimal, factoring in estimation uncertainty:</p>
+          <div class="math-box mono text-xs sm:text-sm text-sky-200 mb-3">
+            A_t = argmax_a [ Q_t(a) + c * sqrt( ln(t) / N_t(a) ) ]
+          </div>
+          <ul class="text-xs text-slate-300 space-y-1.5 list-disc list-inside">
+            <li><code class="text-amber-300">N_t(a)</code>: number of times action <em>a</em> was selected prior to time <em>t</em>.</li>
+            <li><code class="text-emerald-300">c &gt; 0</code>: controls the degree of exploration.</li>
+            <li>As <code class="text-sky-300">N_t(a)</code> grows, uncertainty shrinks and selection converges to the best arm.</li>
+          </ul>
+        </div>
+        <div class="card p-5">
+          <h3 class="text-lg font-bold text-emerald-300 mb-2">Gradient Bandit Algorithms</h3>
+          <p class="text-sm text-slate-300 mb-3">Learns a numerical preference <code class="text-emerald-300">H_t(a)</code> for each action rather than estimating action values, using a Softmax distribution:</p>
+          <div class="math-box mono text-xs sm:text-sm text-emerald-200 mb-3">
+            &pi;_t(a) = exp(H_t(a)) / &Sigma;_b exp(H_t(b))
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">Updated via stochastic gradient ascent using a baseline <code class="text-amber-300">R&#772;_t</code> (average reward): if <code class="text-sky-300">R_t &gt; R&#772;_t</code>, the probability of taking <code class="text-sky-300">A_t</code> increases; otherwise it decreases.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 7: Finite MDPs & Animated Agent-Environment Loop -->
+    <section class="slide" data-slide="7" data-part="lecture">
+      <div class="text-xs font-bold text-sky-400 uppercase mb-1">Section 3 &bull; Sutton &amp; Barto Ch. 3.1 (Fig. 3.1)</div>
+      <h2 class="text-2xl sm:text-3xl font-bold text-white mb-2">Finite Markov Decision Processes: Agent–Environment Loop</h2>
+      <p class="text-sm text-slate-300 mb-4">At each discrete time step <code class="text-sky-300">t = 0, 1, 2, ...</code>, the agent observes state <code class="text-sky-300">S_t</code>, selects action <code class="text-emerald-300">A_t</code>, receives reward <code class="text-amber-300">R_{t+1}</code>, and transitions to <code class="text-sky-300">S_{t+1}</code>.</p>
+      <div class="card p-6 mb-4">
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-6">
+          <div id="mdpAgentBox" class="w-full sm:w-56 p-5 rounded-2xl bg-sky-950/70 border-2 border-sky-400 text-center transition">
+            <div class="text-xs uppercase font-bold text-sky-400">Decision Maker</div>
+            <div class="text-xl font-extrabold text-white mt-1">AGENT</div>
+            <div id="mdpAgentState" class="text-xs mono text-sky-200 mt-2">Policy &pi;(a|s)</div>
+          </div>
+          <div class="flex-1 flex flex-col gap-3 w-full">
+            <div id="mdpActionArrow" class="p-3 rounded-xl bg-slate-900 border border-emerald-500/40 text-center transition">
+              <span class="text-xs font-bold text-emerald-400 uppercase">Action A_t &rarr;</span>
+              <span id="mdpActionVal" class="ml-2 mono text-sm text-white">East (2)</span>
+            </div>
+            <div id="mdpFeedbackArrow" class="p-3 rounded-xl bg-slate-900 border border-amber-500/40 text-center transition">
+              <span class="text-xs font-bold text-amber-400 uppercase">&larr; State S_{t+1} &amp; Reward R_{t+1}</span>
+              <span id="mdpFeedbackVal" class="ml-2 mono text-sm text-white">S=124, R=-1</span>
+            </div>
+          </div>
+          <div id="mdpEnvBox" class="w-full sm:w-56 p-5 rounded-2xl bg-emerald-950/60 border-2 border-emerald-400 text-center transition">
+            <div class="text-xs uppercase font-bold text-emerald-400">External World</div>
+            <div class="text-xl font-extrabold text-white mt-1">ENVIRONMENT</div>
+            <div id="mdpEnvStep" class="text-xs mono text-emerald-200 mt-2">Time Step t = 0</div>
+          </div>
+        </div>
+        <div class="mt-5 flex items-center justify-center gap-3">
+          <button id="btnMdpToggle" class="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-xs font-bold text-white">Pause Animation</button>
+          <button id="btnMdpStep" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 border border-slate-700">Step Forward</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 8: Goals, Returns & Discounting -->
+    <section class="slide" data-slide="8" data-part="lecture">
+      <div class="text-xs font-bold text-sky-400 uppercase mb-1">Section 3 &bull; Sutton &amp; Barto Ch. 3.2–3.4</div>
+      <h2 class="text-2xl sm:text-3xl font-bold text-white mb-4">Goals, Returns &amp; The Discount Factor (&gamma;)</h2>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="card p-5">
+          <h3 class="font-bold text-white mb-2">Discounted Return <code class="text-sky-300">G_t</code></h3>
+          <div class="math-box mono text-xs sm:text-sm text-sky-200 mb-3">
+            G_t = R_{t+1} + &gamma; R_{t+2} + &gamma;&sup2; R_{t+3} + ... = &Sigma;_{k=0}^&infin; &gamma;^k R_{t+k+1}
+          </div>
+          <ul class="text-xs sm:text-sm text-slate-300 space-y-2 list-disc list-inside">
+            <li><strong>Episodic Tasks:</strong> Interaction breaks naturally into episodes ending in a terminal state (e.g., Taxi drop-off).</li>
+            <li><strong>Continuing Tasks:</strong> Interaction continues indefinitely; <code class="text-amber-300">0 &le; &gamma; &lt; 1</code> keeps infinite sums finite.</li>
+            <li><strong>Recursive Identity:</strong> <code class="text-emerald-300">G_t = R_{t+1} + &gamma; G_{t+1}</code>.</li>
+          </ul>
+        </div>
+        <div class="card p-5">
+          <h3 class="font-bold text-white mb-2">Interactive Discount Calculator</h3>
+          <p class="text-xs text-slate-400 mb-3">Assume future rewards <code class="mono">[0, 0, 0, +20]</code>. Adjust <code class="text-amber-300">&gamma;</code> to see how present value <code class="text-sky-300">G_0</code> changes:</p>
+          <label for="gammaSlider" class="text-sm font-semibold text-white">Discount Factor &gamma;: <span id="gammaVal" class="text-amber-300 mono">0.99</span></label>
+          <input id="gammaSlider" type="range" min="0" max="0.99" step="0.01" value="0.99" class="w-full accent-emerald-400 my-3" />
+          <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
+            <div class="text-xs text-slate-400">Present Value G_0 = &gamma;&sup3; &times; 20</div>
+            <div id="gammaResult" class="text-2xl font-extrabold text-emerald-400 mono mt-1">19.41</div>
+            <div id="gammaNote" class="text-xs text-slate-300 mt-1">Farsighted agent: values delayed +20 reward strongly.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 9: Markov Property & Transition Dynamics -->
+    <section class="slide" data-slide="9" data-part="lecture">
+      <div class="text-xs font-bold text-sky-400 uppercase mb-1">Section 3 &bull; Sutton &amp; Barto Ch. 3.5–3.6</div>
+      <h2 class="text-2xl sm:text-3xl font-bold text-white mb-4">The Markov Property &amp; MDP Dynamics</h2>
+      <div class="card p-6 mb-4">
+        <h3 class="font-bold text-sky-300 mb-2">Markov Property</h3>
+        <p class="text-sm text-slate-300 mb-3">A state signal has the <strong>Markov property</strong> if the future depends only on the current state and action, not on the full prior history:</p>
+        <div class="math-box mono text-xs sm:text-sm text-sky-200">
+          p(s', r | s, a) = Pr{ S_{t+1} = s', R_{t+1} = r | S_t = s, A_t = a }
+        </div>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs sm:text-sm">
+        <div class="card p-4">
+          <div class="font-bold text-emerald-300 mb-1">State-Transition Probabilities</div>
+          <code class="mono text-xs text-slate-200">p(s'|s,a) = &Sigma;_r p(s',r|s,a)</code>
+        </div>
+        <div class="card p-4">
+          <div class="font-bold text-amber-300 mb-1">Expected Reward (s, a)</div>
+          <code class="mono text-xs text-slate-200">r(s,a) = &Sigma;_r r &Sigma;_{s'} p(s',r|s,a)</code>
+        </div>
+        <div class="card p-4">
+          <div class="font-bold text-purple-300 mb-1">Expected Reward (s, a, s')</div>
+          <code class="mono text-xs text-slate-200">r(s,a,s') = &Sigma;_r r * p(s',r|s,a) / p(s'|s,a)</code>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 10: Value Functions & Bellman Expectation -->
+    <section class="slide" data-slide="10" data-part="lecture">
+      <div class="text-xs font-bold text-sky-400 uppercase mb-1">Section 3 &bull; Sutton &amp; Barto Ch. 3.7</div>
+      <h2 class="text-2xl sm:text-3xl font-bold text-white mb-4">Value Functions &amp; Bellman Expectation Equations</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-4">
+        <div class="card p-5">
+          <h3 class="font-bold text-sky-300 mb-2">State-Value Function <code class="mono">v_&pi;(s)</code></h3>
+          <p class="text-xs text-slate-300 mb-2">Expected return starting from state <em>s</em> and following policy &pi;:</p>
+          <div class="math-box mono text-xs text-sky-200">
+            v_&pi;(s) = E_&pi;[ G_t | S_t = s ]<br>
+            = &Sigma;_a &pi;(a|s) &Sigma;_{s',r} p(s',r|s,a) [ r + &gamma; v_&pi;(s') ]
+          </div>
+        </div>
+        <div class="card p-5">
+          <h3 class="font-bold text-emerald-300 mb-2">Action-Value Function <code class="mono">q_&pi;(s, a)</code></h3>
+          <p class="text-xs text-slate-300 mb-2">Expected return starting from <em>s</em>, taking action <em>a</em>, then following &pi;:</p>
+          <div class="math-box mono text-xs text-emerald-200">
+            q_&pi;(s,a) = E_&pi;[ G_t | S_t = s, A_t = a ]<br>
+            = &Sigma;_{s',r} p(s',r|s,a) [ r + &gamma; &Sigma;_{a'} &pi;(a'|s') q_&pi;(s',a') ]
+          </div>
+        </div>
+      </div>
+      <div class="card p-4 text-xs sm:text-sm text-slate-300">
+        <strong>Bellman Principle:</strong> The value of a state equals the immediate expected reward plus the discounted value of its successor states. This recursive consistency is the foundation of DP, MC, and TD learning.
+      </div>
+    </section>
+
+    <!-- SLIDE 11: Optimal Value Functions -->
+    <section class="slide" data-slide="11" data-part="lecture">
+      <div class="text-xs font-bold text-sky-400 uppercase mb-1">Section 3 &bull; Sutton &amp; Barto Ch. 3.8–3.9</div>
+      <h2 class="text-2xl sm:text-3xl font-bold text-white mb-4">Optimal Value Functions &amp; Bellman Optimality</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-4">
+        <div class="card p-5">
+          <h3 class="font-bold text-amber-300 mb-2">Bellman Optimality for <code class="mono">v_*(s)</code></h3>
+          <div class="math-box mono text-xs text-amber-200 mb-2">
+            v_*(s) = max_a &Sigma;_{s',r} p(s',r|s,a) [ r + &gamma; v_*(s') ]
+          </div>
+          <p class="text-xs text-slate-300">Any policy that is greedy with respect to <code class="mono">v_*</code> is an optimal policy <code class="mono">&pi;_*</code> (requires knowing dynamics <code class="mono">p</code>).</p>
+        </div>
+        <div class="card p-5">
+          <h3 class="font-bold text-emerald-300 mb-2">Bellman Optimality for <code class="mono">q_*(s, a)</code></h3>
+          <div class="math-box mono text-xs text-emerald-200 mb-2">
+            q_*(s,a) = &Sigma;_{s',r} p(s',r|s,a) [ r + &gamma; max_{a'} q_*(s',a') ]
+          </div>
+          <p class="text-xs text-slate-300">Knowing <code class="mono">q_*(s,a)</code> lets the agent act optimally <strong>without</strong> knowing environment dynamics: <code class="mono">&pi;_*(s) = argmax_a q_*(s,a)</code>.</p>
+        </div>
+      </div>
+      <div class="card p-4 text-xs sm:text-sm text-slate-300">
+        <strong>Why <code class="mono">q_*</code> Matters for Model-Free RL:</strong> Algorithms like <strong>Q-Learning</strong> approximate <code class="mono">q_*(s,a)</code> directly from sampled transitions <code class="mono">(s, a, r, s')</code>.
+      </div>
+    </section>
+
+    <!-- SLIDE 12: Dynamic Programming -->
+    <section class="slide" data-slide="12" data-part="lecture">
+      <div class="text-xs font-bold text-sky-400 uppercase mb-1">Section 4 &bull; Sutton &amp; Barto Ch. 4.1–4.2</div>
+      <h2 class="text-2xl sm:text-3xl font-bold text-white mb-4">Dynamic Programming: Policy Evaluation &amp; Improvement</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="card p-5">
+          <h3 class="font-bold text-sky-300 mb-2">Iterative Policy Evaluation</h3>
+          <p class="text-xs text-slate-300 mb-3">Given a complete MDP model <code class="mono">p(s',r|s,a)</code>, compute <code class="mono">v_&pi;</code> by turning the Bellman expectation equation into an iterative update:</p>
+          <div class="math-box mono text-xs text-sky-200">
+            V_{k+1}(s) = &Sigma;_a &pi;(a|s) &Sigma;_{s',r} p(s',r|s,a) [ r + &gamma; V_k(s') ]
+          </div>
+        </div>
+        <div class="card p-5">
+          <h3 class="font-bold text-emerald-300 mb-2">Policy Improvement Theorem</h3>
+          <p class="text-xs text-slate-300 mb-3">Once <code class="mono">v_&pi;</code> is known, acting greedily with respect to <code class="mono">v_&pi;</code> produces a strictly better (or already optimal) policy <code class="mono">&pi;'</code>:</p>
+          <div class="math-box mono text-xs text-emerald-200">
+            &pi;'(s) = argmax_a &Sigma;_{s',r} p(s',r|s,a) [ r + &gamma; v_&pi;(s') ]
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 13: Policy Iteration, Value Iteration & GPI -->
+    <section class="slide" data-slide="13" data-part="lecture">
+      <div class="text-xs font-bold text-sky-400 uppercase mb-1">Section 4 &bull; Sutton &amp; Barto Ch. 4.3–4.6</div>
+      <h2 class="text-2xl sm:text-3xl font-bold text-white mb-4">Policy Iteration, Value Iteration &amp; GPI</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="card p-5">
+          <h3 class="font-bold text-sky-300 mb-2">Policy Iteration</h3>
+          <p class="text-xs text-slate-300">Alternates full <strong>Policy Evaluation</strong> (<code class="mono">V &rarr; v_&pi;</code>) and <strong>Policy Improvement</strong> (<code class="mono">&pi; &rarr; greedy(V)</code>) until &pi; stabilizes at <code class="mono">&pi;_*</code>.</p>
+        </div>
+        <div class="card p-5">
+          <h3 class="font-bold text-emerald-300 mb-2">Value Iteration</h3>
+          <p class="text-xs text-slate-300 mb-2">Truncates evaluation to a single Bellman optimality sweep:</p>
+          <code class="mono text-xs text-emerald-200 block">V_{k+1}(s) = max_a &Sigma; p(s',r|s,a)[r + &gamma; V_k(s')]</code>
+        </div>
+        <div class="card p-5 border-amber-500/30">
+          <h3 class="font-bold text-amber-300 mb-2">Generalized Policy Iteration (GPI)</h3>
+          <p class="text-xs text-slate-300">Almost all RL methods can be viewed as GPI: two interacting processes—making the value function consistent with the policy, and making the policy greedy with respect to the value function.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 14: Monte Carlo Methods -->
+    <section class="slide" data-slide="14" data-part="lecture">
+      <div class="text-xs font-bold text-sky-400 uppercase mb-1">Section 5 &bull; Sutton &amp; Barto Ch. 5</div>
+      <h2 class="text-2xl sm:text-3xl font-bold text-white mb-4">Monte Carlo Methods: Model-Free Episodic Learning</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="card p-5">
+          <h3 class="font-bold text-sky-300 mb-2">Learning from Complete Episodes</h3>
+          <ul class="text-xs sm:text-sm text-slate-300 space-y-2 list-disc list-inside">
+            <li>Requires <strong>no model</strong> of environment transitions <code class="mono">p(s',r|s,a)</code>.</li>
+            <li>Estimates <code class="mono">v_&pi;(s)</code> or <code class="mono">q_&pi;(s,a)</code> by averaging actual observed returns <code class="mono">G_t</code> after visits.</li>
+            <li><strong>First-Visit MC</strong> vs. <strong>Every-Visit MC</strong>: both converge to <code class="mono">v_&pi;(s)</code> as visits &rarr; &infin;.</li>
+          </ul>
+        </div>
+        <div class="card p-5">
+          <h3 class="font-bold text-emerald-300 mb-2">On-Policy vs. Off-Policy MC</h3>
+          <ul class="text-xs sm:text-sm text-slate-300 space-y-2 list-disc list-inside">
+            <li><strong>On-Policy:</strong> Evaluates and improves the same &epsilon;-soft policy used to generate episodes.</li>
+            <li><strong>Off-Policy:</strong> Learns target policy &pi; while following behavior policy <em>b</em> using <strong>Importance Sampling</strong> ratio <code class="mono">&rho;_{t:T-1} = &Pi; &pi;(A_k|S_k) / b(A_k|S_k)</code>.</li>
+            <li><strong>Limitation:</strong> Must wait until episode termination; high variance in long episodes.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 15: Temporal-Difference Learning -->
+    <section class="slide" data-slide="15" data-part="lecture">
+      <div class="text-xs font-bold text-sky-400 uppercase mb-1">Section 6 &bull; Sutton &amp; Barto Ch. 6.1–6.3</div>
+      <h2 class="text-2xl sm:text-3xl font-bold text-white mb-4">Temporal-Difference Learning: TD(0)</h2>
+      <p class="text-sm text-slate-300 mb-4">TD learning combines the sampling of Monte Carlo with the bootstrapping of Dynamic Programming—updating estimates after every single step without waiting for episode end.</p>
+      <div class="card p-5 mb-4">
+        <div class="text-xs font-bold text-sky-400 uppercase mb-2">TD(0) Update &amp; TD Error (&delta;_t)</div>
+        <div class="math-box mono text-xs sm:text-sm text-sky-200">
+          V(S_t) &larr; V(S_t) + &alpha; [ R_{t+1} + &gamma; V(S_{t+1}) - V(S_t) ]<br>
+          <span class="text-amber-300">TD Error: &delta;_t = R_{t+1} + &gamma; V(S_{t+1}) - V(S_t)</span>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+        <div class="card p-4"><strong class="text-white">Dynamic Programming:</strong> Full-width backup, requires model <code class="mono">p</code>, bootstraps.</div>
+        <div class="card p-4"><strong class="text-white">Monte Carlo:</strong> Sampled episodes, model-free, no bootstrapping (waits for <code class="mono">G_t</code>).</div>
+        <div class="card p-4 border-sky-500/30"><strong class="text-sky-300">TD Learning:</strong> Sampled steps, model-free, bootstraps online every step.</div>
+      </div>
+    </section>
+
+    <!-- SLIDE 16: Sarsa vs Q-Learning -->
+    <section class="slide" data-slide="16" data-part="lecture">
+      <div class="text-xs font-bold text-sky-400 uppercase mb-1">Section 6 &bull; Sutton &amp; Barto Ch. 6.4–6.6 &amp; Watkins &amp; Dayan (1992)</div>
+      <h2 class="text-2xl sm:text-3xl font-bold text-white mb-4">TD Control: Sarsa (On-Policy) vs. Q-Learning (Off-Policy)</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-4">
+        <div class="card p-5">
+          <h3 class="font-bold text-amber-300 mb-2">Sarsa (On-Policy TD Control)</h3>
+          <div class="math-box mono text-xs text-amber-200 mb-2">
+            Q(S_t,A_t) &larr; Q(S_t,A_t) + &alpha; [ R_{t+1} + &gamma; Q(S_{t+1}, A_{t+1}) - Q(S_t,A_t) ]
+          </div>
+          <p class="text-xs text-slate-300">Updates using the actual next action <code class="mono">A_{t+1}</code> chosen by the &epsilon;-greedy policy. In <em>Cliff Walking</em>, Sarsa learns the safer, longer path away from the cliff.</p>
+        </div>
+        <div class="card p-5 border-emerald-500/40">
+          <h3 class="font-bold text-emerald-300 mb-2">Q-Learning (Off-Policy TD Control)</h3>
+          <div class="math-box mono text-xs text-emerald-200 mb-2">
+            Q(S_t,A_t) &larr; Q(S_t,A_t) + &alpha; [ R_{t+1} + &gamma; max_a Q(S_{t+1}, a) - Q(S_t,A_t) ]
+          </div>
+          <p class="text-xs text-slate-300">Directly approximates <code class="mono">q_*</code> independent of the exploratory policy being followed. Used in our pre-trained <strong>Taxi-v3</strong> project.</p>
+        </div>
+      </div>
+      <div class="card p-4 text-xs text-slate-300">
+        <strong>Convergence Theorem (Watkins &amp; Dayan, 1992):</strong> Tabular Q-Learning converges to <code class="mono">q_*</code> with probability 1 provided all state-action pairs continue to be visited and step-sizes satisfy Robbins–Monro conditions.
+      </div>
+    </section>
+
+    <!-- SLIDE 17: Eligibility Traces -->
+    <section class="slide" data-slide="17" data-part="lecture">
+      <div class="text-xs font-bold text-sky-400 uppercase mb-1">Section 7 &bull; Sutton &amp; Barto Ch. 7</div>
+      <h2 class="text-2xl sm:text-3xl font-bold text-white mb-4">Eligibility Traces: Unifying TD(0) and Monte Carlo</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="card p-5">
+          <h3 class="font-bold text-sky-300 mb-2">Forward View: <code class="mono">n</code>-Step &amp; &lambda;-Returns</h3>
+          <p class="text-xs sm:text-sm text-slate-300 mb-3">Instead of bootstrapping after 1 step (TD(0)) or waiting until termination (MC), <code class="mono">&lambda;-return</code> averages all <code class="mono">n</code>-step returns weighted by <code class="mono">(1-&lambda;)&lambda;^{n-1}</code>.</p>
+          <div class="math-box mono text-xs text-sky-200">
+            &lambda; = 0 &rarr; TD(0) &nbsp;|&nbsp; &lambda; = 1 &rarr; Monte Carlo
+          </div>
+        </div>
+        <div class="card p-5">
+          <h3 class="font-bold text-emerald-300 mb-2">Backward View: Eligibility Trace <code class="mono">E_t(s)</code></h3>
+          <p class="text-xs sm:text-sm text-slate-300 mb-3">A short-term memory vector tracking recently visited states so credit can be assigned backward in real time:</p>
+          <div class="math-box mono text-xs text-emerald-200">
+            E_t(s) = &gamma;&lambda; E_{t-1}(s) + 1(S_t = s)<br>
+            V(s) &larr; V(s) + &alpha; &delta;_t E_t(s)
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 18: Planning and Learning (Dyna-Q) -->
+    <section class="slide" data-slide="18" data-part="lecture">
+      <div class="text-xs font-bold text-sky-400 uppercase mb-1">Section 8 &bull; Sutton &amp; Barto Ch. 8</div>
+      <h2 class="text-2xl sm:text-3xl font-bold text-white mb-4">Planning &amp; Learning Integration: Dyna-Q</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+        <div class="card p-4">
+          <div class="text-xs font-bold text-sky-400 uppercase">1. Direct RL</div>
+          <p class="text-xs text-slate-300 mt-1">Updates <code class="mono">Q(s,a)</code> directly from real environment experience <code class="mono">(S, A, R, S')</code>.</p>
+        </div>
+        <div class="card p-4">
+          <div class="text-xs font-bold text-emerald-400 uppercase">2. Model Learning</div>
+          <p class="text-xs text-slate-300 mt-1">Stores observed transitions in a sample model <code class="mono">Model(S, A) &larr; (R, S')</code>.</p>
+        </div>
+        <div class="card p-4">
+          <div class="text-xs font-bold text-amber-400 uppercase">3. Planning (<em>n</em> steps)</div>
+          <p class="text-xs text-slate-300 mt-1">Samples previously visited <code class="mono">(S, A)</code> from the model and runs simulated Q-Learning updates.</p>
+        </div>
+      </div>
+      <div class="card p-5 text-xs sm:text-sm text-slate-300">
+        <strong>Prioritized Sweeping:</strong> Instead of sampling simulated transitions uniformly, prioritize state-action pairs whose value changes exceeded a threshold, propagating updates backward along predecessors for dramatic speedups.
+      </div>
+    </section>
+
+    <!-- SLIDE 19: Function Approximation & Actor-Critic -->
+    <section class="slide" data-slide="19" data-part="lecture">
+      <div class="text-xs font-bold text-sky-400 uppercase mb-1">Section 9 &bull; Sutton &amp; Barto Ch. 9 &amp; Ch. 11</div>
+      <h2 class="text-2xl sm:text-3xl font-bold text-white mb-4">Generalization: Function Approximation &amp; Actor–Critic</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="card p-5">
+          <h3 class="font-bold text-sky-300 mb-2">Value Function Approximation</h3>
+          <p class="text-xs sm:text-sm text-slate-300 mb-3">When state spaces are huge or continuous, tabular arrays fail. We parameterize <code class="mono">v&#770;(s, w)</code> with weight vector <code class="mono">w</code> (e.g., Linear combinations, Tile Coding, RBFs, or Deep Neural Networks):</p>
+          <div class="math-box mono text-xs text-sky-200">
+            w_{t+1} = w_t + &alpha; [ U_t - v&#770;(S_t, w_t) ] &nabla; v&#770;(S_t, w_t)
+          </div>
+        </div>
+        <div class="card p-5">
+          <h3 class="font-bold text-emerald-300 mb-2">Policy Approximation &amp; Actor–Critic</h3>
+          <ul class="text-xs sm:text-sm text-slate-300 space-y-2 list-disc list-inside">
+            <li><strong>Actor:</strong> Parameterized policy <code class="mono">&pi;(a|s, &theta;)</code> that selects actions directly (handles continuous action spaces).</li>
+            <li><strong>Critic:</strong> Learns a value function <code class="mono">v&#770;(s, w)</code> to compute TD error <code class="mono">&delta;_t</code> and critique the actor's action.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 20: Case Studies & Unified View -->
+    <section class="slide" data-slide="20" data-part="lecture">
+      <div class="text-xs font-bold text-sky-400 uppercase mb-1">Section 10 &bull; Sutton &amp; Barto Ch. 14–15</div>
+      <h2 class="text-2xl sm:text-3xl font-bold text-white mb-4">Classic Case Studies &amp; Unified RL View</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-4">
+        <div class="card p-5">
+          <h3 class="font-bold text-white mb-2">Landmark Applications (Ch. 14)</h3>
+          <ul class="text-xs sm:text-sm text-slate-300 space-y-1.5 list-disc list-inside">
+            <li><strong>TD-Gammon (Tesauro):</strong> Self-play TD(&lambda;) + neural net reached world-champion backgammon level.</li>
+            <li><strong>Samuel's Checkers (1959):</strong> Early temporal-difference learning pioneer.</li>
+            <li><strong>Acrobot &amp; Elevator Dispatching:</strong> Continuous control and multi-agent queueing optimization.</li>
+          </ul>
+        </div>
+        <div class="card p-5">
+          <h3 class="font-bold text-emerald-300 mb-2">Two Dimensions of RL Algorithms (Fig. 15.1)</h3>
+          <ul class="text-xs sm:text-sm text-slate-300 space-y-1.5 list-disc list-inside">
+            <li><strong>Width of Update:</strong> Sample backups (MC, TD) vs. Expected full-width backups (DP).</li>
+            <li><strong>Depth of Update:</strong> Shallow 1-step bootstrapping (TD(0), Q-Learning) vs. Deep full-episode returns (Monte Carlo).</li>
+          </ul>
+        </div>
+      </div>
+      <div class="card p-4 bg-emerald-950/30 border-emerald-500/30 text-center">
+        <span class="text-sm font-semibold text-emerald-300">End of Part I (Lecture) &mdash; Next: Part II Practical Project on <code>Taxi-v3</code> (Slides 21–26)</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 21: Practical Project & Dataset Overview -->
+    <section class="slide" data-slide="21" data-part="project">
+      <div class="text-xs font-bold text-emerald-400 uppercase mb-1">Part II: Practical Project &bull; Slide 21 of 26</div>
+      <h2 class="text-2xl sm:text-3xl font-bold text-white mb-4">Applied Project: The <code class="text-emerald-300">Taxi-v3</code> Benchmark Environment</h2>
+      <p class="text-sm text-slate-300 mb-4">In Reinforcement Learning, the "dataset" is an interactive Markov Decision Process (MDP) benchmark. We apply <strong>Tabular Q-Learning</strong> to <strong>Taxi-v3</strong>, a canonical discrete navigation and pick-up/drop-off problem.</p>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+        <div class="card p-4">
+          <div class="text-xs font-bold text-sky-400 uppercase">Observation Space</div>
+          <div class="text-2xl font-extrabold text-white mt-1">500 States</div>
+          <p class="text-xs text-slate-400 mt-1"><code>5 rows &times; 5 cols &times; 5 passenger_locs &times; 4 destinations</code> (404 reachable states, 300 valid starts).</p>
+        </div>
+        <div class="card p-4">
+          <div class="text-xs font-bold text-emerald-400 uppercase">Action Space</div>
+          <div class="text-2xl font-extrabold text-white mt-1">6 Actions</div>
+          <p class="text-xs text-slate-400 mt-1"><code>0: South, 1: North, 2: East, 3: West, 4: Pickup, 5: Dropoff</code>.</p>
+        </div>
+        <div class="card p-4">
+          <div class="text-xs font-bold text-amber-400 uppercase">Reward Structure</div>
+          <div class="text-2xl font-extrabold text-white mt-1">-1 / +20 / -10</div>
+          <p class="text-xs text-slate-400 mt-1"><code>-1</code> per step, <code>+20</code> successful drop-off, <code>-10</code> illegal pickup/drop-off.</p>
+        </div>
+      </div>
+      <div class="card p-4 text-xs text-slate-300">
+        <strong>State Encoding Formula:</strong> <code class="mono text-sky-300">((taxi_row * 5 + taxi_col) * 5 + passenger_location) * 4 + destination</code>. Passenger location <code class="mono">4</code> indicates the passenger is currently inside the taxi.
+      </div>
+    </section>
+
+    <!-- SLIDE 22: Dataset Provenance (Why, Where, When) -->
+    <section class="slide" data-slide="22" data-part="project">
+      <div class="text-xs font-bold text-emerald-400 uppercase mb-1">Part II: Practical Project &bull; Slide 22 of 26</div>
+      <h2 class="text-2xl sm:text-3xl font-bold text-white mb-4">Dataset Provenance: Why, Where &amp; When It Was Created</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="card p-5">
+          <h3 class="font-bold text-emerald-300 mb-2">Origin &amp; Timeline</h3>
+          <ul class="text-xs sm:text-sm text-slate-300 space-y-2 list-disc list-inside">
+            <li><strong>Who:</strong> Thomas G. Dietterich.</li>
+            <li><strong>Where:</strong> Oregon State University (Corvallis, Oregon, USA).</li>
+            <li><strong>When:</strong> Published November 2000 in <em>Journal of Artificial Intelligence Research (JAIR)</em>, Vol. 13, pp. 227–303.</li>
+            <li><strong>Modern Standardization:</strong> Maintained in OpenAI Gym and <strong>Farama Foundation Gymnasium</strong> as <code class="mono text-sky-300">Taxi-v3</code>.</li>
+          </ul>
+        </div>
+        <div class="card p-5">
+          <h3 class="font-bold text-sky-300 mb-2">Why Was It Designed?</h3>
+          <p class="text-xs sm:text-sm text-slate-300 leading-relaxed mb-3">Dietterich created the Taxi domain in his landmark MAXQ paper to test <strong>temporal abstraction</strong> and <strong>subtask decomposition</strong>: an agent must first navigate around internal walls to a passenger, execute <code class="mono">Pickup</code>, then navigate to the destination and execute <code class="mono">Dropoff</code>.</p>
+          <p class="text-xs text-slate-400">It remains an ideal testbed because it is small enough to verify exact optimality (<code class="mono">500&times;6 = 3,000</code> Q-values) yet features irreversible wall constraints and heavy <code class="mono">-10</code> penalties.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 23: Live Animated Taxi-v3 Simulation -->
+    <section class="slide" data-slide="23" data-part="project">
+      <div class="text-xs font-bold text-emerald-400 uppercase mb-1">Part II: Practical Project &bull; Slide 23 of 26</div>
+      <h2 class="text-2xl sm:text-3xl font-bold text-white mb-2">Interactive Animated <code class="text-emerald-300">Taxi-v3</code> Simulation</h2>
+      <p class="text-xs sm:text-sm text-slate-300 mb-4">Watch our <strong>pre-trained optimal Q-Learning agent</strong> solve an episode in <strong>13 steps (+8 total return)</strong> vs. an untrained random agent.</p>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="card p-5 flex flex-col items-center">
+          <div id="taxiGrid" class="grid grid-cols-5 border-2 border-slate-600 rounded-lg overflow-hidden mb-4"></div>
+          <div class="flex flex-wrap justify-center gap-2">
+            <button id="btnSimPlay" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">Play / Pause</button>
+            <button id="btnSimStep" class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 border border-slate-700">Step</button>
+            <button id="btnSimReset" class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 border border-slate-700">Reset</button>
+            <button id="btnSimMode" class="px-3.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-xs font-bold text-white">Mode: Pre-Trained Optimal</button>
+          </div>
+        </div>
+        <div class="card p-5 flex flex-col justify-between">
+          <div>
+            <h3 class="font-bold text-white mb-3">Live Episode Telemetry</h3>
+            <div class="grid grid-cols-2 gap-3 text-xs mb-4">
+              <div class="p-3 rounded-lg bg-slate-900 border border-slate-800"><div class="text-slate-400">Step</div><div id="simStep" class="text-xl font-bold text-white mono">0</div></div>
+              <div class="p-3 rounded-lg bg-slate-900 border border-slate-800"><div class="text-slate-400">Cumulative Return</div><div id="simReturn" class="text-xl font-bold text-emerald-400 mono">0</div></div>
+              <div class="p-3 rounded-lg bg-slate-900 border border-slate-800"><div class="text-slate-400">Last Action</div><div id="simAction" class="text-sm font-bold text-sky-300 mono">Ready</div></div>
+              <div class="p-3 rounded-lg bg-slate-900 border border-slate-800"><div class="text-slate-400">Passenger Status</div><div id="simPass" class="text-sm font-bold text-amber-300 mono">At R (0,0)</div></div>
+            </div>
+          </div>
+          <div class="p-3 rounded-lg bg-slate-900/90 border border-slate-800 text-xs text-slate-300">
+            <strong>Legend:</strong> <span class="text-amber-400 font-bold">Amber Borders</span> = Internal Walls &bull; <strong>R/G/Y/B</strong> = Stations &bull; <span class="text-sky-300 font-bold">&#x1F695;</span> = Empty Taxi &bull; <span class="text-emerald-300 font-bold">&#x1F695;+&#x1F9D1;</span> = Carrying Passenger.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 24: Pre-Trained Model & Colab Workflow -->
+    <section class="slide" data-slide="24" data-part="project">
+      <div class="text-xs font-bold text-emerald-400 uppercase mb-1">Part II: Practical Project &bull; Slide 24 of 26</div>
+      <h2 class="text-2xl sm:text-3xl font-bold text-white mb-4">Pre-Trained Model Architecture &amp; Google Colab Workflow</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="card p-5">
+          <h3 class="font-bold text-sky-300 mb-2">Pre-Trained Artifacts</h3>
+          <ul class="text-xs sm:text-sm text-slate-300 space-y-2 list-disc list-inside">
+            <li><strong>Pre-Trained Weights:</strong> <code class="mono text-emerald-300">rl_pretrained_qtable.json</code> stores the converged <code class="mono">500 &times; 6</code> Q-table ready for immediate inference.</li>
+            <li><strong>Training Hyperparameters:</strong> <code class="mono">episodes = 5,000</code>, <code class="mono">&alpha; = 0.1</code>, <code class="mono">&gamma; = 0.99</code>, <code class="mono">&epsilon;: 1.0 &rarr; 0.01</code> (decay <code class="mono">0.9985</code>, seed <code class="mono">42</code>).</li>
+            <li><strong>Colab Notebook:</strong> <code class="mono text-sky-300">rl_taxi_qlearning_colab.ipynb</code> loads the pre-trained model, evaluates 500 episodes, prints an optimal rollout, and includes an optional retraining loop.</li>
+          </ul>
+        </div>
+        <div class="card p-5">
+          <h3 class="font-bold text-emerald-300 mb-2">Loading Pre-Trained Q-Table in Colab</h3>
+          <pre class="bg-slate-950 p-3.5 rounded-xl text-xs text-sky-200 overflow-x-auto border border-slate-800"><code>with open("rl_pretrained_qtable.json") as f:
+    bundle = json.load(f)
+q_table = np.array(bundle["q_table"])
+
+state, _ = env.reset(seed=42)
+action = int(np.argmax(q_table[state]))</code></pre>
+          <p class="text-xs text-slate-400 mt-3">Zero retraining required to reproduce the 100.0% evaluation success rate in Google Colab.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 25: Pre-Trained Evaluation & Learning Curves -->
+    <section class="slide" data-slide="25" data-part="project">
+      <div class="text-xs font-bold text-emerald-400 uppercase mb-1">Part II: Practical Project &bull; Slide 25 of 26</div>
+      <h2 class="text-2xl sm:text-3xl font-bold text-white mb-3">Pre-Trained Model Evaluation &amp; Learning Curves</h2>
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="lg:col-span-2 card p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-white">5,000-Episode Training Curve (100-Ep Moving Avg)</h3>
+            <div class="flex gap-2">
+              <button id="btnChartReward" class="px-3 py-1 rounded-lg bg-sky-600 text-white text-xs font-semibold">Avg Reward</button>
+              <button id="btnChartSteps" class="px-3 py-1 rounded-lg bg-slate-800 text-slate-300 text-xs font-semibold">Avg Steps</button>
+            </div>
+          </div>
+          <div class="relative h-64">
+            <canvas id="learningChart"></canvas>
+          </div>
+        </div>
+        <div class="card p-5 flex flex-col justify-between">
+          <div>
+            <h3 class="text-sm font-bold text-emerald-300 mb-3">500-Episode Evaluation</h3>
+            <table class="w-full text-xs text-left">
+              <thead class="border-b border-slate-700 text-slate-400">
+                <tr><th class="py-2">Metric</th><th class="py-2">Random</th><th class="py-2 text-emerald-300">Pre-Trained</th></tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800 mono">
+                <tr><td class="py-2 font-sans text-slate-300">Success Rate</td><td class="py-2 text-rose-400">5.0%</td><td class="py-2 text-emerald-400 font-bold">100.0%</td></tr>
+                <tr><td class="py-2 font-sans text-slate-300">Avg Reward</td><td class="py-2 text-rose-400">-769.02</td><td class="py-2 text-emerald-400 font-bold">+7.85</td></tr>
+                <tr><td class="py-2 font-sans text-slate-300">Avg Steps</td><td class="py-2 text-slate-300">196.23</td><td class="py-2 text-sky-300 font-bold">13.15</td></tr>
+                <tr><td class="py-2 font-sans text-slate-300">Penalties/Ep</td><td class="py-2 text-rose-400">63.76</td><td class="py-2 text-emerald-400 font-bold">0.00</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="text-xs text-slate-400 mt-3">Pre-training eliminates all illegal drop-offs/pickups and reduces episode length by <strong>93.3%</strong>.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 26: Conclusion, Limitations & References -->
+    <section class="slide" data-slide="26" data-part="project">
+      <div class="text-xs font-bold text-emerald-400 uppercase mb-1">Part II: Practical Project &bull; Slide 26 of 26</div>
+      <h2 class="text-2xl sm:text-3xl font-bold text-white mb-4">Conclusion, Limitations &amp; Academic References</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="card p-5">
+          <h3 class="font-bold text-sky-300 mb-2">Key Takeaways &amp; Scaling Limits</h3>
+          <ul class="text-xs sm:text-sm text-slate-300 space-y-2 list-disc list-inside">
+            <li><strong>Tabular Q-Learning</strong> guarantees optimality in small discrete MDPs like <code class="mono">Taxi-v3</code> (500 states).</li>
+            <li><strong>Curse of Dimensionality:</strong> High-dimensional visual or continuous state spaces require function approximation (DQN, PPO, Actor–Critic).</li>
+            <li><strong>Ready-to-Use Delivery:</strong> Pair <code class="mono">rl_pretrained_qtable.json</code> with <code class="mono">rl_taxi_qlearning_colab.ipynb</code> in Google Colab.</li>
+          </ul>
+        </div>
+        <div class="card p-5">
+          <h3 class="font-bold text-emerald-300 mb-2">Verified References</h3>
+          <ul class="text-xs text-slate-300 space-y-2">
+            <li>1. <a href="http://incompleteideas.net/book/the-book-2nd.html" target="_blank" class="text-sky-400 hover:underline">Sutton, R. S., &amp; Barto, A. G. (2nd Ed.) &mdash; <em>Reinforcement Learning: An Introduction</em></a></li>
+            <li>2. <a href="http://www.gatsby.ucl.ac.uk/~dayan/papers/wd92.html" target="_blank" class="text-sky-400 hover:underline">Watkins, C. J. C. H., &amp; Dayan, P. (1992) &mdash; Q-Learning, <em>Machine Learning</em></a></li>
+            <li>3. <a href="https://www.jair.org/index.php/jair/article/view/10266" target="_blank" class="text-sky-400 hover:underline">Dietterich, T. G. (2000) &mdash; Hierarchical RL with MAXQ (Taxi Domain), <em>JAIR</em></a></li>
+            <li>4. <a href="https://gymnasium.farama.org/environments/toy_text/taxi/" target="_blank" class="text-sky-400 hover:underline">Farama Foundation &mdash; Gymnasium Taxi-v3 Documentation</a></li>
+            <li>5. <a href="https://spinningup.openai.com/en/latest/spinningup/rl_intro.html" target="_blank" class="text-sky-400 hover:underline">OpenAI Spinning Up &mdash; Key Concepts in RL</a></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    const METRICS = {"episodes": 5000, "alpha": 0.1, "gamma": 0.99, "baseline_random": {"success_rate": 5.0, "avg_reward": -769.02, "avg_steps": 196.23, "avg_penalties": 63.76}, "trained_q_learning": {"success_rate": 100.0, "avg_reward": 7.85, "avg_steps": 13.15, "avg_penalties": 0.0}, "learning_curve": [{"episode": 100, "avg_reward": -734.85, "avg_steps": 196.35}, {"episode": 200, "avg_reward": -635.96, "avg_steps": 190.22}, {"episode": 300, "avg_reward": -487.59, "avg_steps": 167.88}, {"episode": 400, "avg_reward": -365.01, "avg_steps": 138.33}, {"episode": 500, "avg_reward": -300.93, "avg_steps": 125.61}, {"episode": 600, "avg_reward": -191.64, "avg_steps": 90.78}, {"episode": 700, "avg_reward": -120.07, "avg_steps": 65.38}, {"episode": 800, "avg_reward": -86.26, "avg_steps": 55.33}, {"episode": 900, "avg_reward": -59.0, "avg_steps": 43.64}, {"episode": 1000, "avg_reward": -38.43, "avg_steps": 36.21}, {"episode": 1100, "avg_reward": -23.47, "avg_steps": 27.73}, {"episode": 1200, "avg_reward": -13.16, "avg_steps": 23.36}, {"episode": 1300, "avg_reward": -11.61, "avg_steps": 21.81}, {"episode": 1400, "avg_reward": -3.74, "avg_steps": 19.34}, {"episode": 1500, "avg_reward": 0.15, "avg_steps": 16.08}, {"episode": 1600, "avg_reward": 1.76, "avg_steps": 15.91}, {"episode": 1700, "avg_reward": 3.22, "avg_steps": 14.9}, {"episode": 1800, "avg_reward": 3.17, "avg_steps": 15.04}, {"episode": 1900, "avg_reward": 4.85, "avg_steps": 14.17}, {"episode": 2000, "avg_reward": 4.2, "avg_steps": 14.37}, {"episode": 2100, "avg_reward": 6.08, "avg_steps": 13.57}, {"episode": 2200, "avg_reward": 5.6, "avg_steps": 13.87}, {"episode": 2300, "avg_reward": 6.35, "avg_steps": 13.66}, {"episode": 2400, "avg_reward": 6.64, "avg_steps": 13.28}, {"episode": 2500, "avg_reward": 6.51, "avg_steps": 13.5}, {"episode": 2600, "avg_reward": 6.68, "avg_steps": 13.69}, {"episode": 2700, "avg_reward": 7.45, "avg_steps": 13.28}, {"episode": 2800, "avg_reward": 7.24, "avg_steps": 13.13}, {"episode": 2900, "avg_reward": 6.99, "avg_steps": 13.56}, {"episode": 3000, "avg_reward": 7.13, "avg_steps": 13.6}, {"episode": 3100, "avg_reward": 7.75, "avg_steps": 13.07}, {"episode": 3200, "avg_reward": 8.2, "avg_steps": 12.62}, {"episode": 3300, "avg_reward": 7.49, "avg_steps": 13.42}, {"episode": 3400, "avg_reward": 7.29, "avg_steps": 13.17}, {"episode": 3500, "avg_reward": 7.42, "avg_steps": 13.4}, {"episode": 3600, "avg_reward": 6.95, "avg_steps": 13.51}, {"episode": 3700, "avg_reward": 7.59, "avg_steps": 13.14}, {"episode": 3800, "avg_reward": 7.48, "avg_steps": 13.16}, {"episode": 3900, "avg_reward": 7.28, "avg_steps": 13.36}, {"episode": 4000, "avg_reward": 7.16, "avg_steps": 13.57}, {"episode": 4100, "avg_reward": 6.93, "avg_steps": 13.89}, {"episode": 4200, "avg_reward": 7.5, "avg_steps": 12.96}, {"episode": 4300, "avg_reward": 7.37, "avg_steps": 13.18}, {"episode": 4400, "avg_reward": 7.11, "avg_steps": 13.53}, {"episode": 4500, "avg_reward": 6.99, "avg_steps": 13.29}, {"episode": 4600, "avg_reward": 7.6, "avg_steps": 13.13}, {"episode": 4700, "avg_reward": 7.56, "avg_steps": 12.9}, {"episode": 4800, "avg_reward": 8.16, "avg_steps": 12.66}, {"episode": 4900, "avg_reward": 7.53, "avg_steps": 13.02}, {"episode": 5000, "avg_reward": 6.82, "avg_steps": 13.37}], "sample_trajectory": [{"from": [3, 1], "to": [2, 1], "action": 1, "pass_loc": 0, "dest": 3, "reward": -1, "done": false}, {"from": [2, 1], "to": [1, 1], "action": 1, "pass_loc": 0, "dest": 3, "reward": -1, "done": false}, {"from": [1, 1], "to": [1, 0], "action": 3, "pass_loc": 0, "dest": 3, "reward": -1, "done": false}, {"from": [1, 0], "to": [0, 0], "action": 1, "pass_loc": 0, "dest": 3, "reward": -1, "done": false}, {"from": [0, 0], "to": [0, 0], "action": 4, "pass_loc": 4, "dest": 3, "reward": -1, "done": false}, {"from": [0, 0], "to": [1, 0], "action": 0, "pass_loc": 4, "dest": 3, "reward": -1, "done": false}, {"from": [1, 0], "to": [1, 1], "action": 2, "pass_loc": 4, "dest": 3, "reward": -1, "done": false}, {"from": [1, 1], "to": [2, 1], "action": 0, "pass_loc": 4, "dest": 3, "reward": -1, "done": false}, {"from": [2, 1], "to": [2, 2], "action": 2, "pass_loc": 4, "dest": 3, "reward": -1, "done": false}, {"from": [2, 2], "to": [2, 3], "action": 2, "pass_loc": 4, "dest": 3, "reward": -1, "done": false}, {"from": [2, 3], "to": [3, 3], "action": 0, "pass_loc": 4, "dest": 3, "reward": -1, "done": false}, {"from": [3, 3], "to": [4, 3], "action": 0, "pass_loc": 4, "dest": 3, "reward": -1, "done": false}, {"from": [4, 3], "to": [4, 3], "action": 5, "pass_loc": 3, "dest": 3, "reward": 20, "done": true}]};
+    const totalSlides = 26;
+    let currentSlide = 1;
+
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const counterEl = document.getElementById('slideCounter');
+    const progressEl = document.getElementById('progressBar');
+    const partBadge = document.getElementById('partBadge');
+
+    function showSlide(n) {
+      currentSlide = Math.max(1, Math.min(totalSlides, n));
+      slides.forEach(s => s.classList.toggle('active', Number(s.dataset.slide) === currentSlide));
+      counterEl.textContent = currentSlide + ' / ' + totalSlides;
+      progressEl.style.width = ((currentSlide / totalSlides) * 100).toFixed(2) + '%';
+      const activeEl = slides[currentSlide - 1];
+      if (activeEl && activeEl.dataset.part === 'project') {
+        partBadge.textContent = 'Part II: Practical Project';
+        partBadge.className = 'text-xs font-semibold text-amber-300 bg-amber-500/15 border border-amber-500/30 px-2.5 py-1 rounded-md shrink-0';
+      } else {
+        partBadge.textContent = 'Part I: Lecture';
+        partBadge.className = 'text-xs font-semibold text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1 rounded-md shrink-0';
+      }
+      if (currentSlide === 25 && !window.chartRendered) {
+        renderLearningChart('reward');
+        window.chartRendered = true;
+      }
+    }
+
+    document.getElementById('btnPrev').addEventListener('click', () => showSlide(currentSlide - 1));
+    document.getElementById('btnNext').addEventListener('click', () => showSlide(currentSlide + 1));
+    document.getElementById('btnToc').addEventListener('click', () => showSlide(2));
+    document.querySelectorAll('[data-jump]').forEach(btn => {
+      btn.addEventListener('click', () => showSlide(Number(btn.dataset.jump)));
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') showSlide(currentSlide + 1);
+      if (e.key === 'ArrowLeft') showSlide(currentSlide - 1);
+    });
+
+    // Slide 5: Interactive Bandit
+    const trueMeans = [0.2, 1.4, -0.3, 0.8];
+    let qEst = [0, 0, 0, 0], nPulls = [0, 0, 0, 0], totalBanditR = 0, totalBanditPulls = 0;
+    const epsSlider = document.getElementById('epsSlider');
+    const epsVal = document.getElementById('epsVal');
+    const banditBars = document.getElementById('banditBars');
+    const banditStatus = document.getElementById('banditStatus');
+
+    function renderBandit() {
+      banditBars.innerHTML = trueMeans.map((m, i) => {
+        const w = Math.max(5, Math.min(100, ((qEst[i] + 1) / 3) * 100));
+        return `<div>
+          <div class="flex justify-between mb-1"><span>Arm ${i+1} (n=${nPulls[i]})</span><span class="mono text-sky-300">Q=${qEst[i].toFixed(2)}</span></div>
+          <div class="h-2.5 bg-slate-900 rounded-full overflow-hidden"><div class="h-full bg-sky-500 transition-all" style="width:${w}%"></div></div>
+        </div>`;
+      }).join('');
+      banditStatus.textContent = `Pulls: ${totalBanditPulls} | Total Reward: ${totalBanditR.toFixed(2)}`;
+    }
+    epsSlider.addEventListener('input', () => { epsVal.textContent = Number(epsSlider.value).toFixed(2); });
+    document.getElementById('btnPullBandit').addEventListener('click', () => {
+      const eps = Number(epsSlider.value);
+      for (let k = 0; k < 10; k++) {
+        let a = Math.random() < eps ? Math.floor(Math.random() * 4) : qEst.indexOf(Math.max(...qEst));
+        const r = trueMeans[a] + (Math.random() - 0.5) * 1.2;
+        nPulls[a]++;
+        qEst[a] += (r - qEst[a]) / nPulls[a];
+        totalBanditR += r;
+        totalBanditPulls++;
+      }
+      renderBandit();
+    });
+    document.getElementById('btnResetBandit').addEventListener('click', () => {
+      qEst = [0,0,0,0]; nPulls = [0,0,0,0]; totalBanditR = 0; totalBanditPulls = 0;
+      renderBandit();
+    });
+    renderBandit();
+
+    // Slide 7: Animated MDP Loop
+    let mdpStepCount = 0, mdpRunning = true;
+    const mdpActions = ['North (1)', 'West (3)', 'Pickup (4)', 'South (0)', 'East (2)', 'Dropoff (5)'];
+    const mdpFeedbacks = ['S=212, R=-1', 'S=204, R=-1', 'S=216, R=-1', 'S=316, R=-1', 'S=416, R=-1', 'S=479, R=+20'];
+    function stepMdpAnim() {
+      const idx = mdpStepCount % mdpActions.length;
+      document.getElementById('mdpActionVal').textContent = mdpActions[idx];
+      document.getElementById('mdpFeedbackVal').textContent = mdpFeedbacks[idx];
+      document.getElementById('mdpEnvStep').textContent = 'Time Step t = ' + mdpStepCount;
+      document.getElementById('mdpAgentBox').classList.toggle('pulse-active', mdpStepCount % 2 === 0);
+      document.getElementById('mdpEnvBox').classList.toggle('pulse-active', mdpStepCount % 2 === 1);
+      mdpStepCount++;
+    }
+    let mdpTimer = setInterval(stepMdpAnim, 1500);
+    document.getElementById('btnMdpToggle').addEventListener('click', (e) => {
+      mdpRunning = !mdpRunning;
+      if (mdpRunning) {
+        clearInterval(mdpTimer);
+        mdpTimer = setInterval(stepMdpAnim, 1500);
+        e.target.textContent = 'Pause Animation';
+      } else {
+        clearInterval(mdpTimer);
+        e.target.textContent = 'Resume Animation';
+      }
+    });
+    document.getElementById('btnMdpStep').addEventListener('click', stepMdpAnim);
+
+    // Slide 8: Gamma Discount Calculator
+    const gammaSlider = document.getElementById('gammaSlider');
+    gammaSlider.addEventListener('input', () => {
+      const g = Number(gammaSlider.value);
+      document.getElementById('gammaVal').textContent = g.toFixed(2);
+      const pv = Math.pow(g, 3) * 20;
+      document.getElementById('gammaResult').textContent = pv.toFixed(2);
+      document.getElementById('gammaNote').textContent = g < 0.3
+        ? 'Myopic agent: heavily discounts delayed rewards.'
+        : g < 0.85 ? 'Balanced horizon: weighs near-term and future rewards.' : 'Farsighted agent: values delayed +20 reward strongly.';
+    });
+
+    // Slide 23: Taxi-v3 Grid Animation
+    const taxiGrid = document.getElementById('taxiGrid');
+    const actionNames = ['South', 'North', 'East', 'West', 'Pickup', 'Dropoff'];
+    const traj = METRICS.sample_trajectory;
+    const randomSteps = [
+      {from:[3,1], to:[3,0], action:3, pass_loc:0, reward:-1},
+      {from:[3,0], to:[3,0], action:4, pass_loc:0, reward:-10},
+      {from:[3,0], to:[2,0], action:1, pass_loc:0, reward:-1},
+      {from:[2,0], to:[2,1], action:2, pass_loc:0, reward:-1},
+      {from:[2,1], to:[2,1], action:5, pass_loc:0, reward:-10},
+      {from:[2,1], to:[3,1], action:0, pass_loc:0, reward:-1}
+    ];
+    let simMode = 'optimal', simIdx = 0, simReturn = 0, simPlaying = true, simTimer = null;
+
+    function buildGrid(tr, tc, passLoc) {
+      taxiGrid.innerHTML = '';
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 5; c++) {
+          const cell = document.createElement('div');
+          cell.className = 'taxi-cell';
+          if ((r <= 1 && c === 1) || (r >= 3 && (c === 0 || c === 2))) cell.classList.add('wall-right');
+          let label = '';
+          if (r === 0 && c === 0) label = '<span class="text-rose-400">R</span>';
+          if (r === 0 && c === 4) label = '<span class="text-emerald-400">G</span>';
+          if (r === 4 && c === 0) label = '<span class="text-amber-300">Y</span>';
+          if (r === 4 && c === 3) label = '<span class="text-sky-400">B</span>';
+          if (r === tr && c === tc) {
+            cell.classList.add(passLoc === 4 ? 'bg-emerald-900/70' : 'bg-sky-900/70');
+            label = passLoc === 4 ? '&#x1F695;+&#x1F9D1;' : '&#x1F695;';
+          }
+          cell.innerHTML = label;
+          taxiGrid.appendChild(cell);
+        }
+      }
+    }
+
+    function stepTaxiSim() {
+      const seq = simMode === 'optimal' ? traj : randomSteps;
+      if (simIdx >= seq.length) { simIdx = 0; simReturn = 0; }
+      const s = seq[simIdx];
+      simReturn += s.reward;
+      buildGrid(s.to[0], s.to[1], s.pass_loc);
+      document.getElementById('simStep').textContent = simIdx + 1;
+      document.getElementById('simReturn').textContent = (simReturn >= 0 ? '+' : '') + simReturn;
+      document.getElementById('simAction').textContent = actionNames[s.action] + ' (' + s.reward + ')';
+      document.getElementById('simPass').textContent = s.pass_loc === 4 ? 'In Taxi' : (s.pass_loc === 3 ? 'Delivered at B!' : 'At R (0,0)');
+      simIdx++;
+    }
+
+    buildGrid(3, 1, 0);
+    simTimer = setInterval(stepTaxiSim, 850);
+    document.getElementById('btnSimPlay').addEventListener('click', () => {
+      simPlaying = !simPlaying;
+      clearInterval(simTimer);
+      if (simPlaying) simTimer = setInterval(stepTaxiSim, 850);
+    });
+    document.getElementById('btnSimStep').addEventListener('click', stepTaxiSim);
+    document.getElementById('btnSimReset').addEventListener('click', () => {
+      simIdx = 0; simReturn = 0;
+      buildGrid(3, 1, 0);
+      document.getElementById('simStep').textContent = '0';
+      document.getElementById('simReturn').textContent = '0';
+      document.getElementById('simAction').textContent = 'Ready';
+      document.getElementById('simPass').textContent = 'At R (0,0)';
+    });
+    document.getElementById('btnSimMode').addEventListener('click', (e) => {
+      simMode = simMode === 'optimal' ? 'random' : 'optimal';
+      e.target.textContent = simMode === 'optimal' ? 'Mode: Pre-Trained Optimal' : 'Mode: Random Baseline';
+      simIdx = 0; simReturn = 0;
+      buildGrid(3, 1, 0);
+    });
+
+    // Slide 25: Chart.js Learning Curve
+    let chartInst = null;
+    function renderLearningChart(mode) {
+      const ctx = document.getElementById('learningChart').getContext('2d');
+      const labels = METRICS.learning_curve.map(d => 'Ep ' + d.episode);
+      const dataVals = METRICS.learning_curve.map(d => mode === 'reward' ? d.avg_reward : d.avg_steps);
+      if (chartInst) chartInst.destroy();
+      chartInst = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            label: mode === 'reward' ? '100-Ep Moving Avg Reward' : '100-Ep Moving Avg Steps',
+            data: dataVals,
+            borderColor: mode === 'reward' ? '#38bdf8' : '#10b981',
+            backgroundColor: mode === 'reward' ? 'rgba(56,189,248,0.15)' : 'rgba(16,185,129,0.15)',
+            fill: true,
+            tension: 0.3,
+            pointRadius: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: '#e2e8f0' } } },
+          scales: {
+            x: { ticks: { color: '#94a3b8', maxTicksLimit: 8 }, grid: { color: 'rgba(148,163,184,0.1)' } },
+            y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.1)' } }
+          }
+        }
+      });
+    }
+    document.getElementById('btnChartReward').addEventListener('click', (e) => {
+      renderLearningChart('reward');
+      e.target.className = 'px-3 py-1 rounded-lg bg-sky-600 text-white text-xs font-semibold';
+      document.getElementById('btnChartSteps').className = 'px-3 py-1 rounded-lg bg-slate-800 text-slate-300 text-xs font-semibold';
+    });
+    document.getElementById('btnChartSteps').addEventListener('click', (e) => {
+      renderLearningChart('steps');
+      e.target.className = 'px-3 py-1 rounded-lg bg-emerald-600 text-white text-xs font-semibold';
+      document.getElementById('btnChartReward').className = 'px-3 py-1 rounded-lg bg-slate-800 text-slate-300 text-xs font-semibold';
+    });
+  </script>
+</body>
+</html>
