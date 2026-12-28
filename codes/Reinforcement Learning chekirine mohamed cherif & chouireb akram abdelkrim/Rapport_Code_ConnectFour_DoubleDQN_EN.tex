@@ -1,0 +1,600 @@
+% ============================================================
+% Reinforcement Learning -- Code Report (English, LaTeX)
+% Students : Chekirine Mohamed Cherif / Chouireb Akram Abdelkrim
+% Project  : Double Deep Q-Learning agent for Connect Four
+% Compile  : pdflatex / xelatex / tectonic  Rapport_Code_ConnectFour_DoubleDQN_EN.tex
+% Figures needed in the same folder:
+%   Learning_Curve_8000_training_games.png , rl_loop_diagram.png
+% ============================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.4cm,top=2.6cm,bottom=2.6cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=blue!55!black,urlcolor=blue!55!black]{hyperref}
+\hypersetup{
+  pdftitle={Code Report: A Double Deep Q-Learning Agent for Connect Four},
+  pdfauthor={Chekirine Mohamed Cherif and Chouireb Akram Abdelkrim},
+  pdfsubject={Reinforcement Learning project -- code explanation and no-dataset audit}
+}
+
+\definecolor{navy}{HTML}{1E3A8A}
+\definecolor{teal}{HTML}{0F766E}
+\definecolor{lightgrey}{HTML}{F1F5F9}
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  backgroundcolor=\color{lightgrey},
+  frame=single, rulecolor=\color{gray!40},
+  breaklines=true, columns=fullflexible,
+  keepspaces=true, showstringspaces=false,
+  xleftmargin=6pt, xrightmargin=6pt, framesep=5pt,
+  aboveskip=6pt, belowskip=8pt
+}
+
+\captionsetup{font=small,labelfont={bf,color=navy}}
+\setlist[itemize]{leftmargin=*, itemsep=2pt, topsep=4pt}
+\setlist[enumerate]{leftmargin=*, itemsep=2pt, topsep=4pt}
+\renewcommand{\arraystretch}{1.12}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Reinforcement Learning --- Connect Four Double DQN}
+\fancyhead[R]{\small Chekirine M.~C. \& Chouireb A.~A.}
+\fancyfoot[C]{\small \thepage}
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\title{\vspace{-1.2cm}\color{navy}\bfseries Code Report: A Double Deep Q-Learning Agent for Connect Four}
+\author{Reinforcement Learning Project \\[4pt]
+  \large Chekirine Mohamed Cherif \\[2pt] \large Chouireb Akram Abdelkrim}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\begin{center}
+\fcolorbox{navy}{lightgrey}{%
+\begin{minipage}{0.94\textwidth}
+\textbf{\color{red!70!black}Central point of this report:} this code contains \textbf{no pre-existing
+dataset}. No data file is loaded and nothing is downloaded. The agent is trained
+\emph{only from the games it plays itself}: every training episode is generated live
+by the hand-coded Connect Four simulator, and each move is stored in an in-memory
+replay buffer created during the run (Section~\ref{sec:nodataset}).
+\end{minipage}}
+\end{center}
+
+\begin{abstract}
+\noindent This report explains, part by part, a notebook that trains a Double Deep
+Q-Learning (Double DQN) agent to play Connect Four on a $6 \times 7$ board. The
+notebook is organised in eight independent parts: imports and configuration, the
+game environment, a convolutional Q-network, experience replay and the agent, a set
+of training opponents, the training loop, the training run with its recorded
+results (8{,}000 self-generated games; 99\% win rate against a random player and
+72\% against a heuristic player), and an interactive graphical interface for playing
+against the trained model. Because the task is episodic reinforcement learning
+rather than supervised learning, the ``training data'' are not a static dataset:
+they are transitions $(s,a,r,s',d)$ produced online by the agent's own interaction
+with the simulator and its opponents. An automated audit of the full source code
+confirms that no dataset loading, file reading, or network access appears anywhere
+in the project; the single \texttt{torch.load} call reloads the model's own
+checkpoint previously written by this same training procedure.
+\end{abstract}
+
+\tableofcontents
+\vspace{0.4cm}
+
+% ============================================================
+\section{Overview}
+% ============================================================
+
+Connect Four is a two-player perfect-information board game played on a grid of
+6 rows and 7 columns. Players alternately drop a piece into a column; the piece
+falls to the lowest free cell. The first player to align four pieces horizontally,
+vertically, or diagonally wins; a full board with no alignment is a draw.
+
+The project implements an agent that learns to play this game from scratch using
+Double Deep Q-Learning~\cite{hasselt2016}, following the DQN framework of
+Mnih~et~al.~\cite{mnih2015} and the tabular Q-learning background of
+Watkins and Dayan~\cite{watkins1992} and Sutton and Barto~\cite{suttonbarto2018}.
+A convolutional neural network $Q_\theta(s,a)$ estimates, for the player to move,
+the expected discounted return of dropping a piece in each of the seven columns.
+The agent improves $Q_\theta$ by playing thousands of games --- against itself and
+against three coded opponents --- and learning from the transitions generated during
+those games. The delivered artefacts are the Jupyter notebook
+(primary, executable form), an automatically extracted single-file
+\texttt{.py} version with identical code, the learning-curve figure produced by the
+recorded training run, and this report.
+
+Table~\ref{tab:parts} summarises the eight parts of the notebook. They are meant to
+be executed from top to bottom.
+
+\begin{table}[h]
+\centering
+\caption{The eight parts of the notebook and their roles.}
+\label{tab:parts}
+\small
+\begin{tabular}{@{}p{1.5cm}p{4.6cm}p{8.6cm}@{}}
+\toprule
+\textbf{Part} & \textbf{Title in the file} & \textbf{Role} \\
+\midrule
+Part 1 & Imports and Settings & Libraries, device selection, and every hyperparameter collected in one \texttt{CONFIG} dictionary. \\
+Part 2 & The Game (Environment) & Hand-coded Connect Four simulator: board, state encoding, legal moves, reward, win detection. \\
+Part 3 & The Neural Network & Convolutional Q-network \texttt{DQN}: state $(2,6,7) \to$ seven $Q$-values. \\
+Part 4 & Replay Memory and the Agent & Circular \texttt{ReplayBuffer} and \texttt{DQNAgent}: $\varepsilon$-greedy acting and Double DQN learning with a Negamax target. \\
+Part 5 & Opponents & Random, heuristic, snapshot (old-self), and self-play opponents, plus the evaluation routine. \\
+Part 6 & Training Loop & \texttt{train()}: generates games move by move, stores experience, updates the network, evaluates and checkpoints periodically. \\
+Part 7 & Run Training and Results & Executes training and plots the win-rate learning curve. \\
+Part 8 & Play Against the Trained Model & Interactive \texttt{ipywidgets} interface using the same trained agent. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ============================================================
+\section{Part-by-part explanation of the code}
+% ============================================================
+
+\subsection{Part 1 --- Imports and configuration}
+
+The first cell installs the dependencies (\texttt{torch}, \texttt{numpy},
+\texttt{matplotlib}, \texttt{ipywidgets}), imports them, and selects the compute
+device: CUDA/GPU when available, otherwise CPU. All tunable numbers are then
+grouped in a single dictionary, \texttt{CONFIG}, reproduced in Table~\ref{tab:config}.
+Keeping them in one place makes the effect of each hyperparameter explicit and the
+quick-test mode (e.g.\ lowering \texttt{num\_episodes}) a one-line change.
+
+\begin{table}[h]
+\centering
+\caption{Hyperparameters defined in \texttt{CONFIG} (Part 1) and their meaning.}
+\label{tab:config}
+\footnotesize
+\begin{tabular}{@{}p{3.6cm}p{3.4cm}p{7.7cm}@{}}
+\toprule
+\textbf{Parameter} & \textbf{Default} & \textbf{Meaning} \\
+\midrule
+\texttt{num\_episodes} & 8000 & Number of training games (full episodes). \\
+\texttt{batch\_size} & 128 & Transitions sampled per gradient step. \\
+\texttt{lr} & $5\times10^{-4}$ & Adam learning rate. \\
+\texttt{gamma} ($\gamma$) & 0.99 & Discount factor: winning in 3 moves is worth slightly more than winning in 10. \\
+\texttt{tau} ($\tau$) & 0.005 & Soft-update rate of the target network. \\
+\texttt{buffer\_size} & 100{,}000 & Replay capacity before mirror doubling (Part 4). \\
+\texttt{warmup} & 1{,}000 & Learning starts only after this many stored moves. \\
+\texttt{train\_every} & 2 & One gradient step every 2 moves played. \\
+\texttt{eps\_start} / \texttt{eps\_end} & 1.0 / 0.05 & Exploration probability at the first / last game. \\
+\texttt{eps\_frac} & 0.7 & $\varepsilon$ reaches \texttt{eps\_end} after 70\% of the games. \\
+\texttt{eval\_every} / \texttt{eval\_games} & 500 / 100 & Evaluate every 500 games, 100 games per opponent. \\
+\texttt{snapshot\_every} & 500 & Refresh the frozen ``old self'' opponent every 500 games. \\
+\texttt{opp\_mix} & self .45, heur.\ .30, snap.\ .15, rand.\ .10 & Probability of each opponent type per training game. \\
+\texttt{save\_path} & \texttt{connect4\_dqn.pt} & Best checkpoint file, written by the training run itself. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Part 2 --- The game environment (\texttt{ConnectFour})}
+
+Part~2 is a complete simulator of the rules of Connect Four, written by hand in
+code --- it is not a data file. The board is stored as a $6\times7$ array of
+\texttt{int8}: $+1$ for the first player (red), $-1$ for the second (yellow), and
+$0$ for an empty cell.
+
+\textbf{State representation.} The key design choice is that \texttt{get\_state()}
+always renders the board from the point of view of the player who is about to move:
+\begin{equation}
+  s_t = \big[\,\mathbf{1}[\text{board}=p_t]\; ;\; \mathbf{1}[\text{board}=-p_t]\,\big]
+  \in \{0,1\}^{2\times 6\times 7},
+  \label{eq:state}
+\end{equation}
+where $p_t$ is the player to move. Channel~0 is ``my pieces'' and channel~1 is
+``their pieces''. A single network can therefore play both colours and never has to
+guess whose turn it is --- this fixes the main defect of the first version of the
+code, which always showed player~1 in channel~0.
+
+\textbf{Legal moves and masking.} A column is playable iff its top cell is empty
+(\texttt{valid\_mask}, \texttt{valid\_actions}). Illegal moves are never played,
+never selected, and excluded from the learning targets by masking, instead of being
+played and punished.
+
+\textbf{Rules and reward.} \texttt{drop\_row(col)} returns the landing row under
+gravity. \texttt{line\_through(...)} checks only the four directions (horizontal,
+vertical, both diagonals) around the last piece, which is much faster than scanning
+the whole board. The step function returns the reward
+\begin{equation}
+  r_t =
+  \begin{cases}
+    +1, & \text{if the move just played completes a line of four},\\
+    \phantom{+}0, & \text{otherwise (including a draw on a full board).}
+  \end{cases}
+  \label{eq:reward}
+\end{equation}
+After a non-terminal move the turn passes to the opponent
+($p_{t+1} = -p_t$). Two look-ahead helpers, \texttt{would\_win(col, player)} and
+\texttt{gives\_opponent\_a\_win(col)}, test hypothetical moves and are reused by
+the heuristic opponent and by the interface.
+
+\subsection{Part 3 --- The Q-network (\texttt{DQN})}
+
+The network in Part~3 is a small convolutional network suited to the spatial
+structure of the board:
+\begin{itemize}
+  \item \textbf{Input:} the state tensor $s_t \in \mathbb{R}^{2\times6\times7}$
+        (my pieces / opponent pieces).
+  \item \textbf{Convolutional trunk:} three layers of \texttt{Conv2d} with 64
+        filters of size $3\times3$, padding 1, each followed by ReLU. These layers
+        detect local patterns --- pairs, triples, open threats, diagonals.
+  \item \textbf{Head:} flattening ($64\cdot6\cdot7 = 2688$) followed by a fully
+        connected layer $2688 \to 128$ (ReLU) and an output layer $128 \to 7$.
+  \item \textbf{Output:} seven values $Q_\theta(s_t, a)$ for $a \in \{1,\dots,7\}$,
+        the expected value of playing each column. Following the code comments,
+        values near $-1$ indicate an expected loss and values near $+1$ an expected
+        win, from the mover's point of view.
+\end{itemize}
+
+\subsection{Part 4 --- Experience replay and the agent}
+
+\textbf{Replay buffer.} \texttt{ReplayBuffer} stores transitions
+$(s, a, r, s', d, m)$ --- state, action, reward, next state, terminal flag, and the
+valid-move mask of the \emph{next} state --- in preallocated NumPy arrays used as a
+circular buffer. Every move is stored twice: as played, and mirrored left$\leftrightarrow$right
+(column $c \mapsto 6-c$). Since Connect Four is symmetric under horizontal reflection,
+the mirrored position is exactly as valid as the original, doubling the experienced
+data for free.
+
+\textbf{Acting.} \texttt{DQNAgent} owns two networks: the \emph{policy} network
+$Q_\theta$, which is trained, and a \emph{target} network $Q_{\theta^-}$, a slow
+copy that stabilises the regression targets. Action selection is
+$\varepsilon$-greedy over legal columns only:
+\begin{equation}
+  \pi(a \mid s) =
+  \begin{cases}
+    \text{uniform over valid columns}, & \text{with probability } \varepsilon,\\
+    \arg\max_{a \in \mathcal{A}_{\text{valid}}(s)} Q_\theta(s,a), & \text{with probability } 1-\varepsilon,
+  \end{cases}
+  \label{eq:epsgreedy}
+\end{equation}
+with invalid columns given value $-\infty$, so they can never be chosen.
+
+\textbf{Learning (Double DQN with a Negamax target).} A gradient step is performed
+only once the buffer holds at least \texttt{max(batch\_size, warmup)} transitions. A
+minibatch of 128 transitions is sampled uniformly. The target follows the Double
+DQN decoupling \cite{hasselt2016} --- the policy network \emph{chooses} the best
+next action, the target network \emph{evaluates} it --- combined with a crucial sign
+correction for two-player zero-sum play. After my move it is the opponent's turn, and
+$s'$ is already expressed from \emph{their} point of view; a position that is good
+for them is bad for me, hence the \emph{minus} sign:
+\begin{equation}
+  y = r \;-\; \gamma\,(1-d)\;
+      Q_{\theta^-}\!\Big(s',\; \arg\max_{a' \in \mathcal{A}_{\text{valid}}(s')} Q_\theta(s',a')\Big).
+  \label{eq:negamax}
+\end{equation}
+When the game ends ($d=1$) the future term vanishes. The prediction
+$Q_\theta(s,a)$ is regressed onto $y$ with the Huber (smooth-$L_1$) loss
+\begin{equation}
+  \mathcal{L}(\delta) =
+  \begin{cases}
+    \tfrac{1}{2}\delta^2, & |\delta| \le 1,\\
+    |\delta| - \tfrac{1}{2}, & |\delta| > 1,
+  \end{cases}
+  \qquad \delta = Q_\theta(s,a) - y,
+  \label{eq:huber}
+\end{equation}
+which is robust to outlier targets. Gradients are clipped at norm 10, and the
+target network is soft-updated after every step:
+\begin{equation}
+  \theta^- \leftarrow (1-\tau)\,\theta^- + \tau\,\theta, \qquad \tau = 0.005.
+  \label{eq:soft}
+\end{equation}
+
+\subsection{Part 5 --- Opponents and evaluation}
+
+A strong agent needs varied opposition (Table~\ref{tab:opponents}). The heuristic
+opponent plays explicit rules in priority order: (1)~win immediately if possible;
+(2)~block the opponent's immediate win; (3)~avoid moves that hand the opponent an
+immediate win; (4)~otherwise prefer central columns with weights
+$[3,4,5,7,5,4,3]$. The \emph{snapshot} opponent is a frozen copy of an earlier
+version of the agent itself, refreshed every 500 games, so the agent continually
+faces competent versions of its past selves. In \emph{self-play} the current network
+plays both sides.
+
+\begin{table}[h]
+\centering
+\caption{Opponent types used in training (Part 5) and their mixture probabilities.}
+\label{tab:opponents}
+\small
+\begin{tabular}{@{}p{2.6cm}p{3.0cm}p{9.1cm}@{}}
+\toprule
+\textbf{Opponent} & \textbf{Probability} & \textbf{Behaviour} \\
+\midrule
+Self-play & 0.45 & Current network plays both sides ($\varepsilon$-greedy). \\
+Heuristic & 0.30 & Win / block / safe / centre rules above (10\% random moves mixed in). \\
+Snapshot & 0.15 & Frozen copy of the network from \texttt{snapshot\_every} games ago ($\varepsilon = 0.1$). \\
+Random & 0.10 & Uniform random legal column. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\texttt{evaluate(agent, opponent, n)} measures progress greedily
+($\varepsilon = 0$), playing half the games as first player and half as second, and
+returns win/draw/loss rates.
+
+\subsection{Part 6 --- The training loop (\texttt{train})}
+
+The training loop (Part~6) is where all learning experience is generated:
+\begin{enumerate}
+  \item Each game, an opponent type is drawn from \texttt{opp\_mix} and the agent's
+        colour is drawn uniformly from $\{+1, -1\}$ for fairness across colours.
+  \item Exploration decays \emph{per episode} (not per step) along a geometric
+        schedule from $\varepsilon_{\text{start}} = 1.0$ to
+        $\varepsilon_{\text{end}} = 0.05$, reached after \texttt{eps\_frac} $=70\%$
+        of the games.
+  \item The game is played move by move. \textbf{Every move of both players} is
+        stored in the replay buffer, always from the mover's point of view, together
+        with its reward, the next state, the terminal flag, and the next valid mask
+        (Section~\ref{sec:nodataset} details this generation step).
+  \item \texttt{train\_step()} runs every \texttt{train\_every} $=2$ moves.
+  \item Every 500 games the snapshot opponent is refreshed and the agent is
+        evaluated over 100 games against the random player and 100 against the
+        heuristic player. Whenever the sum of the two win rates improves, the
+        current weights are saved to \texttt{connect4\_dqn.pt}; at the end of
+        training the best checkpoint is reloaded.
+\end{enumerate}
+
+\subsection{Part 7 --- Recorded training run and results}
+
+Part~7 instantiates the environment and agent, calls \texttt{train()}, and plots
+the win rates recorded at each evaluation. The notebook as delivered contains the
+outputs of a complete run: 8{,}000 games on a CUDA GPU in 503~s (about 8.4 minutes).
+Table~\ref{tab:results} extracts the recorded evaluations, and
+Figure~\ref{fig:curve} shows the learning curve.
+
+\begin{table}[h]
+\centering
+\caption{Recorded evaluations from the delivered notebook (Part 7 output).}
+\label{tab:results}
+\small
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+\textbf{Game} & \textbf{Win vs.\ random} & \textbf{Win vs.\ heuristic} & \textbf{Draw / loss vs.\ heuristic} & \textbf{$\varepsilon$} \\
+\midrule
+500  & 98\%  & 48\% & 0\% / 52\% & 0.77 \\
+2000 & 97\%  & 41\% & 2\% / 57\% & 0.34 \\
+4000 & 100\% & 54\% & 2\% / 44\% & 0.12 \\
+6000 & 100\% & 61\% & 3\% / 36\% & 0.05 \\
+8000 & 99\%  & \textbf{72\%} & \textbf{5\% / 23\%} & 0.05 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.88\textwidth]{Learning_Curve_8000_training_games.png}
+\caption{Learning curve from the delivered notebook: greedy win rate over 8{,}000
+training games against a random player (blue, saturating near 100\% almost
+immediately) and against the heuristic win/block player (orange, rising from 48\%
+to 72\% overall, with a transient dip to 35\% at game 1{,}000).}
+\label{fig:curve}
+\end{figure}
+
+Two observations follow. First, beating a random player is learned within the first
+few hundred games, since random play blunders constantly. Second, against the
+tactical heuristic opponent the agent keeps improving throughout training, reaching
+72\% wins with only 5\% draws by game 8{,}000, at a mean recent loss of about
+0.0068. The curve's non-monotonicity is typical of self-play reinforcement learning,
+where the opponents (especially the snapshot and self) are moving targets.
+
+\subsection{Part 8 --- Interactive interface}
+
+Part~8 defines \texttt{Connect4UI}, an \texttt{ipywidgets} interface that plays with
+the \emph{same} trained agent: column buttons (disabled when a column is full or the
+game is over), a choice of who moves first, a running scoreboard, highlighting of
+the winning cells and of the last move, and a live bar chart of the network's
+$Q$-values for its most recent decision (green = chosen column, ``full'' = illegal
+column). An optional ``assist'' checkbox (off by default) adds a one-move
+win/block check on top of the network; with it off, decisions are purely the model's.
+
+% ============================================================
+\section{How to run}
+% ============================================================
+
+\begin{itemize}
+  \item Open the \texttt{.ipynb} in Google Colab or Jupyter (a GPU is recommended;
+        CPU works but is slower) and run all cells from top to bottom.
+  \item Part~1 installs the libraries and defines \texttt{CONFIG}. For a quick
+        smoke test, lower \texttt{CONFIG['num\_episodes']} (e.g.\ to 1{,}000); the
+        default 8{,}000 games take roughly 8--15 minutes on a Colab GPU.
+  \item Part~7 trains, plots Figure~\ref{fig:curve}, and writes the best model to
+        \texttt{connect4\_dqn.pt}; Part~8 opens the playable interface. In a fresh
+        session, a previously trained model can be reloaded with:
+\end{itemize}
+\begin{lstlisting}[language=Python]
+agent.load("connect4_dqn.pt")   # weights written by this same code's training
+\end{lstlisting}
+
+% ============================================================
+\section{No dataset: learning from played games only}
+\label{sec:nodataset}
+% ============================================================
+
+\subsection{The claim, stated plainly}
+
+\textbf{This project contains no pre-existing dataset, reads no data file, and
+downloads nothing.} The agent was trained from the games it played itself. Every
+item of training experience was generated during the run, by the interaction of the
+agent and its coded opponents with the hand-coded Connect Four simulator of Part~2.
+Deleting every generated file and re-running the notebook from scratch regenerates
+all ``data'' by exactly the same process. This is the defining feature of
+reinforcement learning: unlike supervised learning, there are no labelled examples;
+the agent learns from rewards obtained by acting in an environment
+\cite{suttonbarto2018}.
+
+\subsection{Where the training experience comes from}
+
+At every move of every training game, the loop executes:
+\begin{lstlisting}[language=Python]
+reward, done = env.step(action)                    # reward computed by the game rules
+next_state = env.get_state()                       # next player's point of view
+agent.memory.add(state, action, reward, next_state, float(done), env.valid_mask())
+\end{lstlisting}
+Each stored transition therefore has the provenance shown in
+Table~\ref{tab:transition}: the state is rendered by the simulator
+(Eq.~\ref{eq:state}), the action is chosen by the agent's $\varepsilon$-greedy policy
+or by a coded opponent, and the reward is computed by the game rules
+(Eq.~\ref{eq:reward}). Nothing is read from disk; the buffer is filled exclusively
+with moves actually played in the current session. Mirrored copies are geometric
+transforms of these lived transitions, not external information.
+
+\begin{table}[h]
+\centering
+\caption{Provenance of each field of a stored transition.}
+\label{tab:transition}
+\small
+\begin{tabular}{@{}p{3.4cm}p{11.3cm}@{}}
+\toprule
+\textbf{Field} & \textbf{Source during play} \\
+\midrule
+\texttt{state} ($s$) & Board rendered by \texttt{get\_state()} from the mover's point of view. \\
+\texttt{action} ($a$) & Column chosen by the agent ($\varepsilon$-greedy) or by the opponent for that game. \\
+\texttt{reward} ($r$) & $+1$ if the move wins immediately, else $0$ --- computed by \texttt{step()} from the rules. \\
+\texttt{next\_state} ($s'$) & Board after the move, from the next player's point of view. \\
+\texttt{done} ($d$) & 1 when the game ends (win or draw), else 0. \\
+\texttt{mask} & Legal columns in the next state, used to mask the learning target. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The generation--learning loop}
+
+Figure~\ref{fig:loop} summarises the closed loop. Each episode begins on an empty
+board; moves are chosen (exploration or exploitation for the agent, rule-based or
+frozen-network play for the opponent); the simulator applies the move, returns the
+reward, and the full transition is appended to the replay buffer (together with its
+mirror). Every two moves, a minibatch is sampled from the buffer and the network is
+updated with the Double DQN/Negamax target of Eq.~\ref{eq:negamax}. Over thousands
+of episodes, $\varepsilon$ decays and the behaviour shifts from exploration to
+exploitation of the learned values. At no point does any file enter this loop.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.98\textwidth]{rl_loop_diagram.png}
+\caption{Online generation and learning loop of this code. All transitions used for
+training are generated live by playing games against the coded simulator; no dataset
+file is read at any point.}
+\label{fig:loop}
+\end{figure}
+
+\subsection{Automated audit: no external data is loaded}
+
+To substantiate the claim, the full text of all 17 notebook cells was searched
+mechanically for data-loading and download machinery. Table~\ref{tab:audit} reports
+the counts.
+
+\begin{table}[h]
+\centering
+\caption{Automated audit of the complete source code for data-loading traces.}
+\label{tab:audit}
+\small
+\begin{tabular}{@{}p{4.2cm}p{2.0cm}p{8.5cm}@{}}
+\toprule
+\textbf{Term searched} & \textbf{Count} & \textbf{Interpretation} \\
+\midrule
+\texttt{read\_csv} & 0 & No CSV file is ever read. \\
+\texttt{load\_dataset} & 0 & No pre-built dataset is imported. \\
+\texttt{pandas} & 0 & The library is not used at all. \\
+\texttt{csv} & 0 & No mention of CSV anywhere. \\
+\texttt{dataset} & 0 & The word does not occur in the code. \\
+\texttt{http} & 0 & No URLs, downloads, or network access. \\
+\texttt{torch.load} & 1 & Only in \texttt{load()}: reloads \texttt{connect4\_dqn.pt}, the checkpoint written by this training itself (model weights, not training data; unnecessary when training from scratch). \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Why the replay buffer is not a pre-existing dataset}
+
+The replay buffer deserves explicit clarification, since it is the closest object to
+a ``dataset'' in the project:
+\begin{itemize}
+  \item It is created \textbf{empty} at each run (zero-filled NumPy arrays) and is
+        never read from disk.
+  \item It fills \textbf{only} with moves actually played during that session, by
+        the agent and its opponents.
+  \item It is a bounded circular memory: once full (100{,}000 transitions, doubled
+        to 200{,}000 slots by mirroring), the oldest entries are overwritten.
+  \item It vanishes when the session ends; restarting the notebook starts again from
+        an empty buffer and a randomly initialised network.
+\end{itemize}
+It is therefore an \emph{experience memory} generated online --- the standard
+mechanism that gives DQN its name --- not a curated dataset existing before training.
+
+\subsection{The environment and opponents are also generated, not imported}
+
+Every source of interaction is internal to the code: the simulator implements the
+rules of Connect Four (gravity, four-in-a-row detection in four directions, draw on
+a full board), and the four opponents are functions defined in Part~5 --- random
+choice, explicit win/block/centre rules, a frozen snapshot of the agent's own earlier
+network, and the current network playing itself. No third, external source of data
+exists anywhere in the pipeline.
+
+% ============================================================
+\section{Limitations and remarks}
+% ============================================================
+
+\begin{itemize}
+  \item \textbf{Sparse reward.} The reward is $+1$ only when the mover wins on the
+        spot and $0$ otherwise --- including draws. Credit assignment for defensive
+        moves is learned indirectly, by bootstrapping $Q$-values through the Negamax
+        target and by generalisation across stored transitions.
+  \item \textbf{Not a perfect player.} After 8{,}000 games the agent beats the
+        heuristic opponent in 72\% of games (23\% losses remain). More games, longer
+        training, or tuned hyperparameters would be expected to improve it further.
+  \item \textbf{Compute.} Training is fast on GPU (503~s for the recorded run) and
+        considerably slower on CPU; Colab's free GPU is sufficient for the defaults.
+  \item \textbf{Optional assist.} The interface's assist mode ($\S$3.8) layers a
+        tactical rule on top of the network; it is disabled by default, so the
+        default decisions are purely the model's.
+\end{itemize}
+
+% ============================================================
+\section{Conclusion}
+% ============================================================
+
+The delivered code is a complete Double Deep Q-Learning system for Connect Four: a
+hand-coded simulator with a mover-centric state encoding, a convolutional
+$Q$-network, sym\-metry-augmented experience replay, a mixed population of training
+opponents (random, heuristic, snapshot, self-play), a Double DQN update with a
+Negamax target adapted to zero-sum play, periodic greedy evaluation with best-model
+checkpointing, and an interactive interface. Its recorded run reaches a 99\% win
+rate against random play and 72\% against a tactical heuristic player after 8{,}000
+games. Methodologically, the project contains \textbf{no dataset in any form} --- no
+files, no downloads, no loaded examples: the agent learned exclusively from the games
+it played itself, with every transition generated online by the simulator during
+training. That experience-driven generation of its own training data is precisely
+what distinguishes reinforcement learning from supervised learning on a pre-existing
+dataset.
+
+% ============================================================
+\begin{thebibliography}{9}
+% ============================================================
+
+\bibitem{watkins1992} C.~J.~C.~H. Watkins and P.~Dayan.
+  Q-learning. \emph{Machine Learning}, 8(3--4):279--292, 1992.
+
+\bibitem{suttonbarto2018} R.~S. Sutton and A.~G. Barto.
+  \emph{Reinforcement Learning: An Introduction}, 2nd edition. MIT Press, 2018.
+
+\bibitem{mnih2015} V.~Mnih, K.~Kavukcuoglu, D.~Silver, et al.
+  Human-level control through deep reinforcement learning.
+  \emph{Nature}, 518(7540):529--533, 2015.
+
+\bibitem{hasselt2016} H.~van Hasselt, A.~Guez, and D.~Silver.
+  Deep reinforcement learning with Double Q-learning.
+  In \emph{Proceedings of the AAAI Conference on Artificial Intelligence}, 2016.
+
+\end{thebibliography}
+
+\end{document}
